@@ -26,3 +26,8 @@ _netrc
 Thumbs.db
 .gitignore.git-init.bak
 .*.init-dir-*/
+
+# hopproof runtime state
+.kane-loop/
+runs/
+.testmuai/evidence/

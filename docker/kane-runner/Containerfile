@@ -1,0 +1,11 @@
+# Kane CLI runner for hosts whose glibc is older than 2.30 (e.g. RHEL/Rocky 8).
+FROM docker.io/library/node:22-bookworm-slim
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends chromium fonts-liberation fonts-noto-cjk ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+ARG KANE_CLI_VERSION=0.10.9
+RUN npm install -g @testmuai/kane-cli@${KANE_CLI_VERSION} && npm cache clean --force
+COPY chrome-wrap.sh /usr/local/bin/chrome-wrap
+RUN chmod 755 /usr/local/bin/chrome-wrap
+ENV KANE_CLI_CHROME_PATH=/usr/local/bin/chrome-wrap KANE_CLI_USER_AGENT=claude-code
+ENTRYPOINT ["kane-cli"]

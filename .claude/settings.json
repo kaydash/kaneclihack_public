@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/hooks/kane-stop-gate.mjs", "timeout": 300 }
+        ]
+      }
+    ]
+  }
+}

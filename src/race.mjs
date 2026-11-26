@@ -1,0 +1,82 @@
+// The closed loop: the agent plans a hop, Kane walks it in a real browser,
+// Kane's verdict goes back to the agent, and the agent re-plans.
+import { mkdirSync, appendFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { runKane } from './kane.mjs';
+import { planNextHop } from './planner.mjs';
+
+export const wikiUrl = (title) => `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`;
+export const sameTitle = (a, b) => norm(a) === norm(b);
+const norm = (s) => String(s || '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+
+/** Title from a Wikipedia URL (used when Kane gives us the URL but not the heading). */
+export function titleFromUrl(u) {
+  const m = /\/wiki\/([^?#]+)/.exec(u || '');
+  return m ? decodeURIComponent(m[1]).replace(/_/g, ' ') : null;
+}
+
+export function hopObjective(fromUrl, anchor) {
+  const a = anchor.replace(/"/g, "'");
+  return [
+    `Go to ${fromUrl}.`,
+    `In the main article text, find and click the link "${a}". Do not use search and do not type any URL.`,
+    "Then store the main page heading as 'landed' and store the current page URL as 'landed_url'.",
+  ].join(' ');
+}
+
+function makeLog(dir) {
+  mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, 'events.ndjson');
+  return (type, data = {}) => {
+    const e = { type, at: new Date().toISOString(), ...data };
+    appendFileSync(file, `${JSON.stringify(e)}\n`);
+    return e;
+  };
+}
+
+/** One iteration: plan, walk, classify. Returns the event that was logged. */
+async function step(st, deps, log) {
+  const plan = await deps.plan({ current: st.current, target: st.target, path: st.path, refuted: st.refuted });
+  st.plannerUsd += plan.costUsd || 0;
+  log('plan', { on: st.current, anchor: plan.anchor, expect: plan.expect, why: plan.why, route: plan.route });
+  deps.ui?.plan(plan, st);
+  const kane = await deps.kane(hopObjective(st.url, plan.anchor));
+  st.credits += kane.credits || 0;
+  const base = { on: st.current, anchor: plan.anchor, expect: plan.expect, kane: slim(kane) };
+  if (kane.verdict === 'passed') {
+    const landedUrl = kane.finalState.landed_url || null;
+    const landed = kane.finalState.landed || titleFromUrl(landedUrl) || plan.expect;
+    st.path.push(landed);
+    st.current = landed;
+    st.url = landedUrl && /wikipedia\.org\/wiki\//.test(landedUrl) ? landedUrl : wikiUrl(landed);
+    st.hops.push({ ...base, landed, landedUrl: st.url });
+    return log('hop_passed', { ...base, landed, landedUrl: st.url });
+  }
+  if (kane.verdict === 'refuted') {
+    st.refuted.push({ on: st.current, anchor: plan.anchor, reason: kane.oneLiner || kane.reason || 'Kane could not complete the hop', resultCode: kane.resultCode, testUrl: kane.testUrl, evidence: kane.evidence });
+    return log('hop_refuted', base);
+  }
+  st.infra += 1;
+  return log('hop_infra', base);
+}
+
+export const slim = (k) => ({ verdict: k.verdict, exitCode: k.exitCode, oneLiner: k.oneLiner, reason: k.reason, resultCode: k.resultCode, durationS: k.durationS, credits: k.credits, testUrl: k.testUrl, evidence: k.evidence, finalState: k.finalState });
+
+export async function race({ from, to, runDir, maxHops = 8, maxRefuted = 8, deps = {} }) {
+  const d = { plan: planNextHop, kane: (o) => runKane(o, { onEvent: deps.ui?.kaneEvent }), ...deps };
+  const log = makeLog(runDir);
+  const st = { start: from, target: to, current: from, url: wikiUrl(from), path: [from], hops: [], refuted: [], infra: 0, credits: 0, plannerUsd: 0 };
+  log('race_start', { from, to, maxHops, maxRefuted });
+  while (!sameTitle(st.current, to) && st.hops.length < maxHops && st.refuted.length < maxRefuted && st.infra < 3) {
+    const e = await step(st, d, log);
+    d.ui?.result(e, st);
+  }
+  const reached = sameTitle(st.current, to);
+  const end = log('race_end', { reached, path: st.path, hops: st.hops.length, refuted: st.refuted.length, infra: st.infra, credits: round(st.credits), plannerUsd: round(st.plannerUsd) });
+  const result = { from, to, reached, ...pick(st), end };
+  writeFileSync(path.join(runDir, 'race.json'), `${JSON.stringify(result, null, 2)}\n`);
+  return result;
+}
+
+const round = (n) => Math.round(n * 100) / 100;
+const pick = ({ path: p, hops, refuted, infra, credits, plannerUsd }) => ({ path: p, hops, refuted, infra, credits: round(credits), plannerUsd: round(plannerUsd) });

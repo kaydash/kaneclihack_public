@@ -1,0 +1,10 @@
+{
+  "name": "hopproof",
+  "version": "0.1.0",
+  "description": "Wikipedia speedruns where an AI agent plans from memory and Kane CLI proves every hop in a real browser.",
+  "type": "module",
+  "bin": { "hopproof": "bin/hopproof.mjs" },
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node --test tests/unit/*.test.mjs" },
+  "license": "MIT"
+}

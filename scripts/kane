@@ -1,0 +1,23 @@
+#!/bin/sh
+# Run kane-cli natively when the host can, otherwise inside the kane-runner container.
+#   KANE_MODE=native|container (default: auto)   KANE_NET=host (reach localhost apps)
+set -e
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+IMAGE=${KANE_IMAGE:-localhost/kane-runner:0.10.9}
+glibc_ok() { v=$(ldd --version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+$' || echo 0); [ "$(printf '%s\n2.30\n' "$v" | sort -V | head -1)" = "2.30" ]; }
+mode=${KANE_MODE:-auto}
+if [ "$mode" = auto ]; then
+  if command -v kane-cli >/dev/null 2>&1 && glibc_ok; then mode=native; else mode=container; fi
+fi
+if [ "$mode" = native ]; then exec kane-cli "$@"; fi
+RT=$(command -v podman || command -v docker)
+if ! "$RT" image exists "$IMAGE" 2>/dev/null && [ -z "$("$RT" images -q "$IMAGE" 2>/dev/null)" ]; then
+  echo "kane: building $IMAGE (first run only)" >&2
+  "$RT" build -q -t "$IMAGE" "$ROOT/docker/kane-runner" >&2
+fi
+mkdir -p "$HOME/.testmuai" "$HOME/.cache/kane-container"
+NET=""; [ "${KANE_NET:-}" = host ] && NET="--network host"
+USERNS=""; [ "$(basename "$RT")" = podman ] && USERNS="--userns=keep-id"
+exec "$RT" run --rm -i $NET $USERNS -e HOME=/home/kane -e KANE_CLI_USER_AGENT \
+  -v "$HOME/.testmuai:/home/kane/.testmuai:Z" -v "$HOME/.cache/kane-container:/home/kane/.cache:Z" \
+  -v "$PWD:/work:Z" -w /work --shm-size=1g "$IMAGE" "$@"
