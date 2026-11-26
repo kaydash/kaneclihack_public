@@ -124,3 +124,28 @@ test('continue: a stopped race resumes from its last landed page and keeps its l
   assert.equal(r.credits, 40);
   assert.match(urls[0], /^Go to https:\/\/en\.wikipedia\.org\/wiki\/B\./);
 });
+
+test('regression: landed page comes from Kane, never from the agent guess (real run data)', async () => {
+  const { observedLanding } = await import('../../src/race.mjs');
+  const fs = { url: 'https://en.wikipedia.org/wiki/Greek_scholars_in_the_Renaissance', page_heading: 'Greek scholars in the Renaissance' };
+  assert.deepEqual(observedLanding(fs), { url: fs.url, title: 'Greek scholars in the Renaissance' });
+  assert.equal(observedLanding({ landed: 'Quakers' }).title, 'Quakers');
+  assert.equal(observedLanding({}), null);
+  const runDir = mkdtempSync(path.join(tmpdir(), 'hop-'));
+  const deps = {
+    plan: async () => ({ anchor: 'philosophy', expect: 'Philosophy', why: '', route: [] }),
+    kane: async () => ({ verdict: 'passed', credits: 1, finalState: fs }),
+  };
+  const r = await race({ from: 'Christianity', to: 'Philosophy', runDir, maxHops: 1, deps });
+  assert.equal(r.reached, false, 'agent expected Philosophy but Kane landed elsewhere');
+  assert.deepEqual(r.path, ['Christianity', 'Greek scholars in the Renaissance']);
+});
+
+test('a Kane pass with no observable landing does not advance the race', async () => {
+  const runDir = mkdtempSync(path.join(tmpdir(), 'hop-'));
+  const deps = { plan: async () => ({ anchor: 'B', expect: 'B', why: '', route: [] }), kane: async () => ({ verdict: 'passed', credits: 1, finalState: {} }) };
+  const r = await race({ from: 'A', to: 'B', runDir, deps });
+  assert.equal(r.reached, false);
+  assert.deepEqual(r.path, ['A']);
+  assert.equal(r.infra, 3);
+});

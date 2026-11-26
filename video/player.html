@@ -67,6 +67,7 @@
   .chain.tight .node { font-size: 26px; padding: 8px 18px; }
   .card.compact h2 { font-size: 34px; margin-bottom: 18px; } .card.compact p { font-size: 25px; }
   .chain.tight .arrow { font-size: 18px; }
+  .chain.xtight { gap: 6px; } .chain.xtight .node { font-size: 22px; padding: 6px 16px; } .chain.xtight .arrow { display: none; } .chain.xtight .side { font-size: 17px; padding-left: 36px; }
   .node { font: 600 30px var(--mono); padding: 12px 20px; border-radius: 10px; background: #1a212d; border: 1px solid var(--line); }
   .node.bad { border: 2px solid var(--red); color: var(--red); }
   .node.bad s { text-decoration-thickness: 3px; }
@@ -180,6 +181,7 @@ const views = {
       return { url, html: `${bg}<div class="walk"><div class="big">Kane walking the page&hellip; <span class="n">${secs} s</span></div><div class="small">looking for the link "${esc(s.anchor)}"${s.durationS ? `<br>${Math.round(s.durationS)} s of real time, sped up` : ''}</div><div class="bar"><i style="width:${p * 100}%"></i></div></div>` };
     }
     const img = s.img ? `<img class="shot" src="${asset(s.img)}">` : '';
+    if (s.result === 'pass' && s.mismatch) return { url: wiki(s.landed), html: `${img}<div class="badge" style="background:rgba(50,40,5,.94);color:var(--yellow)">Kane clicked it, but landed on ${esc(s.landed)}<span class="sub">the agent expected ${esc(s.claimed)}  &middot;  ${s.durationS ?? '?'} s, ${s.credits} credits</span></div>` };
     if (s.result === 'pass') return { url: wiki(s.landed), cls: 'pass', html: `${img}<div class="badge pass">Kane in real Chrome: PASS<span class="sub">landed on ${esc(s.landed)}  &middot;  ${s.durationS ?? '?'} s, ${s.credits} credits</span></div>` };
     if (s.result === 'fail') return { url, cls: 'fail', html: `${img}<div class="stamp">LINK NOT FOUND</div><div class="badge fail"><b>FAIL:</b> ${esc(s.oneLiner)}<span class="sub">Kane result code ${s.resultCode ?? '?'}  &middot;  the agent claimed "${esc(s.anchor)}"</span></div>` };
     return { url, html: `<div class="walk"><div class="big" style="color:var(--yellow)">INFRA</div><div class="small">Kane could not start. Not the agent's fault.</div></div>` };
@@ -190,7 +192,7 @@ const views = {
       const last = i === s.path.length - 1;
       return `${i ? '<div class="arrow">clicked</div>' : ''}<div class="node ${last && s.reached ? 'end' : 'ok'}" style="opacity:${lt > 0.4 + i * 0.5 ? 1 : 0}">${esc(n)}</div>${side}`;
     }).join('');
-    return { url: 'route walked by Kane', html: `<div class="card"><h2>${s.reached ? 'Reached' : s.finished ? 'Stopped' : 'So far'}: the route Kane walked</h2><div class="chain">${nodes}</div></div>` };
+    return { url: 'route walked by Kane', html: `<div class="card"><h2>${s.reached ? 'Reached' : s.finished ? 'Stopped' : 'So far'}: the route Kane walked</h2><div class="chain ${s.path.length + s.refutedAnchors.length > 6 ? 'xtight' : s.path.length > 3 ? 'tight' : ''}">${nodes}</div></div>` };
   },
   certify(s, lt) {
     const [m1, m2, m3] = s.marks;

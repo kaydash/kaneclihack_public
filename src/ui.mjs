@@ -28,7 +28,8 @@ export const ui = {
     else if (e.type === 'hop_refuted') {
       say(`${kaneTag} ${color.red('FAIL')}  ${k.oneLiner || k.reason || 'hop failed'}  ${meta}`);
       say(`${agentTag} ${color.dim('Kane says that link is not there. Re-planning with that evidence...')}`);
-    } else say(`${kaneTag} ${color.yellow('INFRA')} ${k.reason || 'kane could not start'} ${color.dim('(not the agent\'s fault, no code change)')}`);
+    } else if (e.type === 'hop_unobserved') say(`${kaneTag} ${color.yellow('UNOBSERVED')} Kane passed but did not report where it landed; not trusting the agent's guess  ${meta}`);
+    else say(`${kaneTag} ${color.yellow('INFRA')} ${k.reason || 'kane could not start'} ${color.dim('(not the agent\'s fault, no code change)')}`);
     say();
   },
   end(r) {

@@ -75,6 +75,15 @@ export function extractShot(evidence, mode, assetsDir, name) {
 
 // ---------- run model ----------
 
+const normT = (t) => String(t || '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+const titleFromUrl = (u) => { const m = /\/wiki\/([^?#]+)/.exec(u || ''); return m ? decodeURIComponent(m[1]).replace(/_/g, ' ') : null; };
+
+/** The page Kane actually ended on (finalState), falling back to what the race recorded. */
+export function actualLanding(e) {
+  const fs = e.kane?.finalState || {};
+  return fs.landed || fs.page_heading || titleFromUrl(fs.landed_url || fs.url) || e.landed;
+}
+
 /** Pair plan events with their result events into hops; derive the end summary. */
 export function readRun(runDir) {
   const events = readNdjson(path.join(runDir, 'events.ndjson'));
@@ -84,13 +93,20 @@ export function readRun(runDir) {
   let plan = null;
   for (const e of events) {
     if (e.type === 'plan') plan = e;
-    else if (e.type?.startsWith('hop_')) { steps.push({ plan: plan || { on: e.on, anchor: e.anchor }, res: e }); plan = null; }
+    else if (e.type?.startsWith('hop_')) {
+      const res = e.type === 'hop_passed' ? { ...e, claimed: e.landed, landed: actualLanding(e) } : e;
+      res.mismatch = e.type === 'hop_passed' && normT(res.landed) !== normT(e.landed);
+      steps.push({ plan: plan || { on: e.on, anchor: e.anchor }, res });
+      plan = null;
+    }
   }
   const endEv = events.find((e) => e.type === 'race_end');
   const passed = steps.filter((s) => s.res.type === 'hop_passed');
-  const path_ = endEv?.path || race?.path || [start.from, ...passed.map((s) => s.res.landed)];
+  const mismatches = passed.filter((s) => s.res.mismatch).length;
+  const path_ = mismatches ? [start.from, ...passed.map((s) => s.res.landed)] : endEv?.path || race?.path || [start.from, ...passed.map((s) => s.res.landed)];
   const end = {
-    reached: endEv?.reached ?? race?.reached ?? false,
+    mismatches,
+    reached: mismatches ? normT(path_.at(-1)) === normT(start.to) : endEv?.reached ?? race?.reached ?? false,
     finished: Boolean(endEv || race),
     path: path_,
     hops: passed.length,
@@ -157,13 +173,14 @@ class Timeline {
 
 function addHop(tl, step, idx, dur, ctx, assets) {
   const { plan, res } = step;
+  if (plan.on) ctx.current = plan.on;
   const t0 = tl.t;
   const fail = res.type === 'hop_refuted';
   const infra = res.type === 'hop_infra';
   const walkEnd = infra ? 2.5 : fail ? 7.5 : clamp(dur - 4, 4, 8);
   const img = infra ? null : extractShot(res.kane?.evidence, fail ? 'failure' : 'last', assets, `hop${idx + 1}.jpg`);
   const imgFrom = infra ? null : extractShot(res.kane?.evidence, 'first', assets, `hop${idx + 1}-from.jpg`);
-  tl.scene('hop', dur, { n: idx + 1, on: ctx.current, anchor: plan.anchor, route: plan.route || [], result: fail ? 'fail' : infra ? 'infra' : 'pass', landed: res.landed || null, oneLiner: res.kane?.oneLiner || res.kane?.reason || '', resultCode: res.kane?.resultCode ?? null, durationS: res.kane?.durationS ?? null, credits: r1(res.kane?.credits), img, imgFrom, walk: [2.6, walkEnd] });
+  tl.scene('hop', dur, { n: idx + 1, on: ctx.current, anchor: plan.anchor, route: plan.route || [], result: fail ? 'fail' : infra ? 'infra' : 'pass', landed: res.landed || null, claimed: res.claimed || null, mismatch: Boolean(res.mismatch), oneLiner: res.kane?.oneLiner || res.kane?.reason || '', resultCode: res.kane?.resultCode ?? null, durationS: res.kane?.durationS ?? null, credits: r1(res.kane?.credits), img, imgFrom, walk: [2.6, walkEnd] });
   planLines(plan, ctx.current).forEach((l, i) => tl.line(t0 + [0.2, 1.6, 2.4][i] , l, i === 0 ? 1.2 : 0.3));
   resultLines(res).forEach((l, i) => tl.line(t0 + walkEnd + i * 2.2, l, 0.5));
   tl.line(t0 + walkEnd + 0.6, []);
@@ -178,6 +195,7 @@ function addHop(tl, step, idx, dur, ctx, assets) {
     tl.caption(t0 + walkEnd, split, msg, 'alert');
     if (split < t0 + dur) tl.caption(split, t0 + dur, `Kane's verdict goes into the agent's next prompt: clicking "${plan.anchor}" on ${ctx.current} failed.`, 'alert');
   } else if (infra) tl.caption(t0 + walkEnd, t0 + dur, "Kane could not start the browser. That is not the agent's fault, so it simply retries.", 'warn');
+  else if (res.mismatch) tl.caption(t0 + walkEnd, t0 + dur, `Kane clicked it, but the page it reached is ${res.landed}, not ${res.claimed}.`, 'warn');
   else tl.caption(t0 + walkEnd, t0 + dur, `PASS. The link is real: Kane landed on ${res.landed}.`, 'ok');
   ctx.afterFail = fail;
   if (res.type === 'hop_passed') ctx.current = res.landed;
@@ -185,7 +203,9 @@ function addHop(tl, step, idx, dur, ctx, assets) {
 
 function addIntro(tl, run, runDir) {
   const firstFail = run.steps.find((s) => s.res.type === 'hop_refuted');
-  const claim = firstFail ? [firstFail.plan.on || run.from, firstFail.plan.anchor, ...(firstFail.plan.route || [])] : null;
+  const fr = firstFail?.plan.route || [];
+  const rest = normT(fr[0]) === normT(firstFail?.plan.anchor) || normT(fr[0]) === normT(firstFail?.plan.expect) ? fr.slice(1) : fr;
+  const claim = firstFail ? [firstFail.plan.on || run.from, firstFail.plan.anchor, ...rest] : null;
   tl.scene('title', D.title, {});
   tl.line(0.4, [S('prompt', '$ '), S('', `hopproof race "${run.from}" "${run.to}" --certify`)], 1.4);
   tl.line(2.3, [S('bold', `hopproof: ${run.from}  ->  ${run.to}`)]);
@@ -204,7 +224,9 @@ function addRaceEnd(tl, run) {
   tl.line(t0 + 0.3, [S(e.reached ? 'green bold' : 'red bold', e.reached ? `REACHED ${run.to}` : `STOPPED before ${run.to}`), S('bold', ` in ${e.hops} hops`)]);
   tl.line(t0 + 0.6, [S('', `path: ${e.path.join(' > ')}`)]);
   tl.line(t0 + 0.9, [S('', 'hallucinations Kane caught: '), S('red', String(e.refuted)), S('', `   Kane credits: ${e.credits}   planner: $${e.plannerUsd}`)]);
-  tl.caption(t0, t0 + D.raceEnd, e.reached ? `Reached ${run.to} in ${e.hops} hops. Every hop was clicked by Kane in a real browser.` : `The agent stopped before ${run.to}. Kane still logged proof for every hop.`, e.reached ? 'ok' : '');
+  if (e.mismatches) tl.line(t0 + 1.2, [S('yellow', `note: on ${e.mismatches} hop(s) Kane's final page differs from the page the race recorded; the path above is what Kane saw`)]);
+  if (e.mismatches && !e.reached) tl.caption(t0, t0 + D.raceEnd, `Kane's own evidence says the route did not reach ${run.to}. The video shows what Kane saw, not what the agent claimed.`, 'warn');
+  else tl.caption(t0, t0 + D.raceEnd, e.reached ? `Reached ${run.to} in ${e.hops} hops. Every hop was clicked by Kane in a real browser.` : `The agent stopped before ${run.to}. Kane still logged proof for every hop.`, e.reached ? 'ok' : '');
 }
 
 function addCertify(tl, run, dur, assets) {
@@ -275,7 +297,7 @@ export function buildStory({ runDir, gateFile, assets }) {
   const gateCredits = r1(gate.reduce((a, g) => a + (g.credits || 0), 0));
   const certCredits = r1((run.cert?.author?.credits || 0) + (run.cert?.replay?.credits || 0));
   const numbersT0 = tl.t;
-  tl.scene('numbers', D.numbers, { hops: run.end.hops, refuted: run.end.refuted, credits: run.end.credits, certCredits, gateCredits, plannerUsd: run.end.plannerUsd, proven: hasCert ? Boolean(run.cert.proven) : null, from: run.from, to: run.to, runDir: path.relative(process.cwd(), path.resolve(runDir)) });
+  tl.scene('numbers', D.numbers, { hops: run.end.hops - run.end.mismatches, refuted: run.end.refuted, credits: run.end.credits, certCredits, gateCredits, plannerUsd: run.end.plannerUsd, proven: hasCert ? Boolean(run.cert.proven) : null, from: run.from, to: run.to, runDir: path.relative(process.cwd(), path.resolve(runDir)) });
   tl.caption(numbersT0, numbersT0 + D.numbers, 'Try it: replaying a recorded race needs no account and no credits.');
   tl.scene('outro', D.outro, {});
   return { meta: { from: run.from, to: run.to, runDir, finished: run.end.finished, total: r1(tl.t), width: 1920, height: 1080 }, scenes: tl.scenes, term: tl.term, captions: tl.captions, flashes: tl.flashes };

@@ -15,6 +15,20 @@ export function titleFromUrl(u) {
   return m ? decodeURIComponent(m[1]).replace(/_/g, ' ') : null;
 }
 
+/**
+ * Where Kane actually landed, from Kane's own final_state only. Kane picks its own key names
+ * (seen: landed_url, url, page_heading, landed), so take any Wikipedia article URL it stored;
+ * the URL is authoritative, a stored heading is used only when no URL exists. null = unknown.
+ */
+export function observedLanding(finalState = {}) {
+  const vals = Object.entries(finalState || {}).filter(([, v]) => typeof v === 'string');
+  const byKey = (re) => vals.filter(([k]) => re.test(k)).map(([, v]) => v);
+  const urls = [...byKey(/^landed_url$/), ...byKey(/url/i), ...vals.map(([, v]) => v)].filter((v) => /wikipedia\.org\/wiki\//.test(v));
+  if (urls.length) return { url: urls[0].split('#')[0], title: titleFromUrl(urls[0]) };
+  const heading = [...byKey(/^landed$/), ...byKey(/heading|title/i)].find((v) => v.trim());
+  return heading ? { url: wikiUrl(heading.trim()), title: heading.trim() } : null;
+}
+
 export function hopObjective(fromUrl, anchor) {
   const a = anchor.replace(/"/g, "'");
   return [
@@ -43,14 +57,18 @@ async function step(st, deps, log) {
   const kane = await deps.kane(hopObjective(st.url, plan.anchor));
   st.credits += kane.credits || 0;
   const base = { on: st.current, anchor: plan.anchor, expect: plan.expect, kane: slim(kane) };
-  if (kane.verdict === 'passed') {
-    const landedUrl = kane.finalState.landed_url || null;
-    const landed = titleFromUrl(landedUrl) || kane.finalState.landed || plan.expect;
-    st.path.push(landed);
-    st.current = landed;
-    st.url = landedUrl && /wikipedia\.org\/wiki\//.test(landedUrl) ? landedUrl : wikiUrl(landed);
-    st.hops.push({ ...base, landed, landedUrl: st.url });
-    return log('hop_passed', { ...base, landed, landedUrl: st.url });
+  const seen = kane.verdict === 'passed' ? observedLanding(kane.finalState) : null;
+  if (kane.verdict === 'passed' && !seen) {
+    // Kane passed but did not report where it ended up. Never substitute the agent's guess.
+    st.infra += 1;
+    return log('hop_unobserved', base);
+  }
+  if (seen) {
+    st.path.push(seen.title);
+    st.current = seen.title;
+    st.url = seen.url;
+    st.hops.push({ ...base, landed: seen.title, landedUrl: seen.url });
+    return log('hop_passed', { ...base, landed: seen.title, landedUrl: seen.url });
   }
   if (kane.verdict === 'refuted') {
     st.refuted.push({ on: st.current, anchor: plan.anchor, reason: kane.oneLiner || kane.reason || 'Kane could not complete the hop', resultCode: kane.resultCode, testUrl: kane.testUrl, evidence: kane.evidence });

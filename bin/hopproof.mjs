@@ -2,7 +2,7 @@
 // hopproof: Wikipedia speedruns where an AI agent plans and Kane CLI proves every hop.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { race } from '../src/race.mjs';
+import { race, observedLanding, sameTitle } from '../src/race.mjs';
 import { certify } from '../src/certify.mjs';
 import { toMarkdown, toHtml } from '../src/report.mjs';
 import { ui, replayEvents } from '../src/ui.mjs';
@@ -11,6 +11,7 @@ const USAGE = `usage:
   hopproof race "<from article>" "<to article>" [--max-hops 8] [--certify] [--out runs]
   hopproof continue <runDir> [--max-hops 10] [--certify]   resume a race that stopped early
   hopproof certify <runDir>        re-walk the route as one Kane test, then replay it with no LLM
+  hopproof audit <runDir>          re-derive the path from Kane's own recorded state and flag disagreements
   hopproof replay <runDir>         replay a recorded race in the terminal (no accounts, no credits)
   hopproof report <runDir>         regenerate report.md and report.html`;
 
@@ -44,6 +45,22 @@ async function cmdRace(args) {
   return r.reached && (!certifyToo || cert?.proven) ? 0 : 1;
 }
 
+function cmdAudit(runDir) {
+  if (!runDir) throw new Error(USAGE);
+  const r = load(runDir);
+  let bad = 0;
+  r.hops.forEach((h, i) => {
+    const seen = observedLanding(h.kane.finalState);
+    const ok = seen && sameTitle(seen.title, h.landed);
+    if (!ok) bad += 1;
+    console.log(`${ok ? 'ok      ' : 'MISMATCH'} hop ${i + 1}: clicked "${h.anchor}" recorded ${h.landed} | Kane observed ${seen ? seen.title : 'nothing'}`);
+  });
+  const end = r.hops.length ? observedLanding(r.hops.at(-1).kane.finalState) : null;
+  const reached = Boolean(end && sameTitle(end.title, r.to));
+  console.log(`recorded reached=${r.reached}  Kane-observed reached=${reached}  mismatched hops=${bad}`);
+  return bad || reached !== r.reached ? 1 : 0;
+}
+
 async function cmdContinue(args) {
   const certifyToo = args.includes('--certify');
   const rest = args.filter((a) => a !== '--certify');
@@ -74,6 +91,7 @@ async function main(argv) {
   const [cmd, ...args] = argv;
   if (cmd === 'race') return cmdRace(args);
   if (cmd === 'continue') return cmdContinue(args);
+  if (cmd === 'audit') return cmdAudit(args[0]);
   if (!args[0] || !['certify', 'replay', 'report'].includes(cmd)) { console.log(USAGE); return cmd ? 2 : 0; }
   const runDir = args[0];
   if (cmd === 'certify') { const r = load(runDir); const c = await runCertify(runDir, r); writeReports(runDir, r, c); return c.proven ? 0 : 1; }
