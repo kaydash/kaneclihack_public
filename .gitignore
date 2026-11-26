@@ -31,3 +31,6 @@ Thumbs.db
 .kane-loop/
 runs/
 .testmuai/evidence/
+
+# demo video build output
+video/out/

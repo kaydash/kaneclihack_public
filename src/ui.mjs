@@ -54,9 +54,10 @@ export async function replayEvents(file, speed = 1) {
   const st = { current: null };
   for (const e of events) {
     if (e.type === 'race_start') { ui.start(e.from, e.to); st.current = e.from; }
+    if (e.type === 'race_resume') say(color.dim(`-- resumed at ${e.page} --`));
     if (e.type === 'plan') { ui.plan(e, st); if (speed) await sleep(900 / speed); }
     if (e.type.startsWith('hop_')) { ui.result(e); if (e.type === 'hop_passed') st.current = e.landed; if (speed) await sleep(700 / speed); }
-    if (e.type === 'race_end') ui.end({ ...e, to: events[0].to });
+    if (e.type === 'race_end' && e === events.findLast((x) => x.type === 'race_end')) ui.end({ ...e, to: events[0].to });
   }
   return 0;
 }

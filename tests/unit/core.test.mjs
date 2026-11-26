@@ -111,3 +111,16 @@ test('reports show path, ledger and escape HTML', () => {
   assert.match(html, /id="hop-count">2 hops/);
   assert.match(html, /Gh&lt;o&gt;st/);
 });
+
+test('continue: a stopped race resumes from its last landed page and keeps its ledger', async () => {
+  const saved = { from: 'A', to: 'C', path: ['A', 'B'], hops: [{ on: 'A', anchor: 'B', landed: 'B', landedUrl: 'https://en.wikipedia.org/wiki/B', kane: {} }], refuted: [{ on: 'A', anchor: 'X', reason: 'no' }], credits: 30, plannerUsd: 0.01 };
+  const urls = [];
+  const deps = { plan: async () => ({ anchor: 'C', expect: 'C', why: '', route: [] }), kane: async (o) => { urls.push(o); return { verdict: 'passed', credits: 10, finalState: { landed_url: 'https://en.wikipedia.org/wiki/C' } }; } };
+  const runDir = mkdtempSync(path.join(tmpdir(), 'hop-'));
+  const r = await race({ from: 'A', to: 'C', runDir, resume: saved, deps });
+  assert.equal(r.reached, true);
+  assert.deepEqual(r.path, ['A', 'B', 'C']);
+  assert.equal(r.refuted.length, 1);
+  assert.equal(r.credits, 40);
+  assert.match(urls[0], /^Go to https:\/\/en\.wikipedia\.org\/wiki\/B\./);
+});

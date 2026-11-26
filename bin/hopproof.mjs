@@ -9,6 +9,7 @@ import { ui, replayEvents } from '../src/ui.mjs';
 
 const USAGE = `usage:
   hopproof race "<from article>" "<to article>" [--max-hops 8] [--certify] [--out runs]
+  hopproof continue <runDir> [--max-hops 10] [--certify]   resume a race that stopped early
   hopproof certify <runDir>        re-walk the route as one Kane test, then replay it with no LLM
   hopproof replay <runDir>         replay a recorded race in the terminal (no accounts, no credits)
   hopproof report <runDir>         regenerate report.md and report.html`;
@@ -29,7 +30,7 @@ function writeReports(runDir, r, cert) {
 async function cmdRace(args) {
   const certifyToo = args.includes('--certify');
   const rest = args.filter((a) => a !== '--certify');
-  const maxHops = Number(flag(rest, '--max-hops', 8));
+  const maxHops = Number(flag(rest, '--max-hops', 10));
   const out = flag(rest, '--out', 'runs');
   const [from, to] = rest;
   if (!from || !to) throw new Error(USAGE);
@@ -37,6 +38,21 @@ async function cmdRace(args) {
   const runDir = path.join(out, `${stamp}-${from}-${to}`.replace(/[^A-Za-z0-9_-]+/g, '_'));
   ui.start(from, to, runDir);
   const r = await race({ from, to, runDir, maxHops, deps: { ui } });
+  ui.end(r);
+  const cert = certifyToo && r.reached ? await runCertify(runDir, r) : null;
+  writeReports(runDir, r, cert);
+  return r.reached && (!certifyToo || cert?.proven) ? 0 : 1;
+}
+
+async function cmdContinue(args) {
+  const certifyToo = args.includes('--certify');
+  const rest = args.filter((a) => a !== '--certify');
+  const maxHops = Number(flag(rest, '--max-hops', 10));
+  const runDir = rest[0];
+  if (!runDir) throw new Error(USAGE);
+  const saved = load(runDir);
+  ui.start(saved.from, saved.to, runDir);
+  const r = await race({ from: saved.from, to: saved.to, runDir, maxHops, resume: saved, deps: { ui } });
   ui.end(r);
   const cert = certifyToo && r.reached ? await runCertify(runDir, r) : null;
   writeReports(runDir, r, cert);
@@ -57,6 +73,7 @@ const loadCert = (runDir) => (existsSync(path.join(runDir, 'certificate.json')) 
 async function main(argv) {
   const [cmd, ...args] = argv;
   if (cmd === 'race') return cmdRace(args);
+  if (cmd === 'continue') return cmdContinue(args);
   if (!args[0] || !['certify', 'replay', 'report'].includes(cmd)) { console.log(USAGE); return cmd ? 2 : 0; }
   const runDir = args[0];
   if (cmd === 'certify') { const r = load(runDir); const c = await runCertify(runDir, r); writeReports(runDir, r, c); return c.proven ? 0 : 1; }

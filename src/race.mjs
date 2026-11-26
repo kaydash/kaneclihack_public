@@ -62,11 +62,18 @@ async function step(st, deps, log) {
 
 export const slim = (k) => ({ verdict: k.verdict, exitCode: k.exitCode, oneLiner: k.oneLiner, reason: k.reason, resultCode: k.resultCode, durationS: k.durationS, credits: k.credits, testUrl: k.testUrl, evidence: k.evidence, finalState: k.finalState });
 
-export async function race({ from, to, runDir, maxHops = 8, maxRefuted = 8, deps = {} }) {
+/** Rebuild loop state from a saved race.json so a stopped race can continue where it ended. */
+export function resumeState(saved) {
+  const current = saved.path.at(-1);
+  const last = saved.hops.at(-1);
+  return { start: saved.from, target: saved.to, current, url: last?.landedUrl || wikiUrl(current), path: [...saved.path], hops: [...saved.hops], refuted: [...saved.refuted], infra: 0, credits: saved.credits || 0, plannerUsd: saved.plannerUsd || 0 };
+}
+
+export async function race({ from, to, runDir, maxHops = 10, maxRefuted = 8, deps = {}, resume = null }) {
   const d = { plan: planNextHop, kane: (o) => runKane(o, { onEvent: deps.ui?.kaneEvent }), ...deps };
   const log = makeLog(runDir);
-  const st = { start: from, target: to, current: from, url: wikiUrl(from), path: [from], hops: [], refuted: [], infra: 0, credits: 0, plannerUsd: 0 };
-  log('race_start', { from, to, maxHops, maxRefuted });
+  const st = resume ? resumeState(resume) : { start: from, target: to, current: from, url: wikiUrl(from), path: [from], hops: [], refuted: [], infra: 0, credits: 0, plannerUsd: 0 };
+  log(resume ? 'race_resume' : 'race_start', { from, to, maxHops, maxRefuted, page: st.current });
   while (!sameTitle(st.current, to) && st.hops.length < maxHops && st.refuted.length < maxRefuted && st.infra < 3) {
     const e = await step(st, d, log);
     d.ui?.result(e, st);

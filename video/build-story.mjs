@@ -1,0 +1,300 @@
+#!/usr/bin/env node
+// Turn a hopproof run dir into a timed scene list (story.json) for video/player.html.
+// Usage: node video/build-story.mjs <runDir> [--gate .kane-loop/gate.ndjson] [--out video/out/story.json]
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, copyFileSync, writeFileSync, statSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
+
+const TARGET_TOTAL = 190; // seconds; outro ends ~3:10, numbers card ends before 3:00
+const FIXED = { title: 8, problem: 14, raceEnd: 8, certify: 24, gate: 20, numbers: 20, outro: 15 };
+const HOP = { passMin: 6, passMax: 18, failMin: 13, failMax: 20, infra: 6 };
+
+const flag = (args, name, dflt) => { const i = args.indexOf(name); return i >= 0 && args[i + 1] ? args[i + 1] : dflt; };
+const readJson = (f) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null);
+const readNdjson = (f) => (existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter((l) => l.trim()).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean) : []);
+const r1 = (n) => Math.round((n || 0) * 10) / 10;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------- evidence ----------
+
+const stepNum = (d) => Number(/^(\d+)/.exec(d)?.[1] ?? 0);
+
+/** Extract a .evidence zip (or use a dir) and return { root, cleanup }. */
+function openEvidence(p) {
+  if (!p) return null;
+  const abs = p.startsWith('~') ? path.join(os.homedir(), p.slice(1)) : path.resolve(p);
+  if (!existsSync(abs)) return null;
+  if (statSync(abs).isDirectory()) return { root: abs, cleanup() {} };
+  const root = mkdtempSync(path.join(os.tmpdir(), 'hopproof-ev-'));
+  try {
+    execFileSync('unzip', ['-o', '-q', abs, 'failure.yaml', 'tests/*/steps/*', '-d', root], { stdio: 'ignore' });
+  } catch { /* unzip exits 11 when a pattern matches nothing; files that exist are still extracted */ }
+  return { root, cleanup: () => rmSync(root, { recursive: true, force: true }) };
+}
+
+/** All step screenshots, ordered by step number. */
+function stepShots(root) {
+  const out = [];
+  const tests = path.join(root, 'tests');
+  if (!existsSync(tests)) return out;
+  for (const t of readdirSync(tests)) {
+    const steps = path.join(tests, t, 'steps');
+    if (!existsSync(steps)) continue;
+    for (const s of readdirSync(steps).sort((a, b) => stepNum(a) - stepNum(b))) {
+      const f = path.join(steps, s, 'screenshot.jpg');
+      if (existsSync(f)) out.push(f);
+    }
+  }
+  return out;
+}
+
+/** Screenshot of the failing step named by failure.yaml, if any. */
+function failingShot(root) {
+  const fy = path.join(root, 'failure.yaml');
+  if (!existsSync(fy)) return null;
+  const m = /^\s*path:\s*(\S+failure\.yaml)\s*$/m.exec(readFileSync(fy, 'utf8'));
+  if (!m) return null;
+  const f = path.join(root, path.dirname(m[1]), 'screenshot.jpg');
+  return existsSync(f) ? f : null;
+}
+
+/** Copy the right screenshot from an evidence pack into assetsDir. mode: 'last' | 'failure'. */
+export function extractShot(evidence, mode, assetsDir, name) {
+  const ev = openEvidence(evidence);
+  if (!ev) return null;
+  try {
+    const shots = stepShots(ev.root);
+    const pick = mode === 'first' ? shots[0] : (mode === 'failure' && failingShot(ev.root)) || shots.at(-1);
+    if (!pick) return null;
+    mkdirSync(assetsDir, { recursive: true });
+    copyFileSync(pick, path.join(assetsDir, name));
+    return name;
+  } finally { ev.cleanup(); }
+}
+
+// ---------- run model ----------
+
+/** Pair plan events with their result events into hops; derive the end summary. */
+export function readRun(runDir) {
+  const events = readNdjson(path.join(runDir, 'events.ndjson'));
+  const race = readJson(path.join(runDir, 'race.json'));
+  const start = events.find((e) => e.type === 'race_start') || { from: race?.from, to: race?.to };
+  const steps = [];
+  let plan = null;
+  for (const e of events) {
+    if (e.type === 'plan') plan = e;
+    else if (e.type?.startsWith('hop_')) { steps.push({ plan: plan || { on: e.on, anchor: e.anchor }, res: e }); plan = null; }
+  }
+  const endEv = events.find((e) => e.type === 'race_end');
+  const passed = steps.filter((s) => s.res.type === 'hop_passed');
+  const path_ = endEv?.path || race?.path || [start.from, ...passed.map((s) => s.res.landed)];
+  const end = {
+    reached: endEv?.reached ?? race?.reached ?? false,
+    finished: Boolean(endEv || race),
+    path: path_,
+    hops: passed.length,
+    refuted: steps.filter((s) => s.res.type === 'hop_refuted').length,
+    credits: endEv?.credits ?? race?.credits ?? r1(steps.reduce((a, s) => a + (s.res.kane?.credits || 0), 0)),
+    plannerUsd: endEv?.plannerUsd ?? race?.plannerUsd ?? 0,
+  };
+  return { from: start.from, to: start.to, steps, end, cert: readJson(path.join(runDir, 'certificate.json')) };
+}
+
+// ---------- timing ----------
+
+/** Seconds per hop step: refuted hops stay long, passing hops share what's left. */
+export function hopDurations(steps, budget) {
+  const kinds = steps.map((s) => s.res.type);
+  const nPass = kinds.filter((k) => k === 'hop_passed').length;
+  const nFail = kinds.filter((k) => k === 'hop_refuted').length;
+  const nInfra = kinds.length - nPass - nFail;
+  let fail = HOP.failMax;
+  let rest = budget - nInfra * HOP.infra - nFail * fail;
+  let pass = nPass ? rest / nPass : 0;
+  if (nPass && pass < HOP.passMin) { // squeeze refuted hops too, but never below failMin
+    pass = HOP.passMin;
+    fail = nFail ? clamp((budget - nInfra * HOP.infra - nPass * pass) / nFail, HOP.failMin, HOP.failMax) : fail;
+  } else if (!nPass && nFail) fail = clamp((budget - nInfra * HOP.infra) / nFail, HOP.failMin, HOP.failMax);
+  pass = clamp(pass, HOP.passMin, HOP.passMax);
+  if (nPass && pass === HOP.passMax) { // short race: give leftover back to refuted hops
+    rest = budget - nInfra * HOP.infra - nPass * pass;
+    if (nFail) fail = clamp(rest / nFail, HOP.failMin, 28);
+  }
+  return kinds.map((k) => r1(k === 'hop_passed' ? pass : k === 'hop_refuted' ? fail : HOP.infra));
+}
+
+// ---------- terminal lines (mirror src/ui.mjs) ----------
+
+const S = (cls, text) => [cls, text];
+const meta = (k) => S('dim', `${k.durationS ?? '?'}s, ${r1(k.credits)} cr${k.testUrl ? ', run linked' : ''}`);
+
+function planLines(p, current) {
+  const lines = [[S('agent', '[agent]'), S('', ` on `), S('bold', current), S('', ': click '), S('yellow', `"${p.anchor}"`), S('', '  '), S('dim', `(${p.why || ''})`)]];
+  if (p.route?.length) lines.push([S('dim', `        expects: ${[current, ...p.route].join(' > ')}`)]);
+  lines.push([S('kane', '[kane]'), S('', ' walking it in Chrome...')]);
+  return lines;
+}
+
+function resultLines(e) {
+  const k = e.kane || {};
+  if (e.type === 'hop_passed') return [[S('kane', '[kane]'), S('', ' '), S('green', 'PASS'), S('', '  landed on '), S('bold', e.landed), S('', '  '), meta(k)]];
+  if (e.type === 'hop_refuted') {
+    return [[S('kane', '[kane]'), S('', ' '), S('red', 'FAIL'), S('', `  ${k.oneLiner || k.reason || 'hop failed'}  `), meta(k)],
+      [S('agent', '[agent]'), S('', ' '), S('dim', 'Kane says that link is not there. Re-planning with that evidence...')]];
+  }
+  return [[S('kane', '[kane]'), S('', ' '), S('yellow', 'INFRA'), S('', ` ${k.reason || 'kane could not start'} `), S('dim', "(not the agent's fault, no code change)")]];
+}
+
+// ---------- story assembly ----------
+
+class Timeline {
+  constructor() { this.t = 0; this.scenes = []; this.term = []; this.captions = []; this.flashes = []; }
+  scene(kind, dur, data = {}) { const s = { kind, t0: r1(this.t), dur: r1(dur), ...data }; this.scenes.push(s); this.t += dur; return s; }
+  line(t, spans, typeS = 0) { this.term.push({ t: Math.round(t * 100) / 100, type: typeS, spans }); }
+  caption(t0, t1, text, tone = '') { this.captions.push({ t0: r1(t0), t1: r1(t1), text, tone }); }
+}
+
+function addHop(tl, step, idx, dur, ctx, assets) {
+  const { plan, res } = step;
+  const t0 = tl.t;
+  const fail = res.type === 'hop_refuted';
+  const infra = res.type === 'hop_infra';
+  const walkEnd = infra ? 2.5 : fail ? 7.5 : clamp(dur - 4, 4, 8);
+  const img = infra ? null : extractShot(res.kane?.evidence, fail ? 'failure' : 'last', assets, `hop${idx + 1}.jpg`);
+  const imgFrom = infra ? null : extractShot(res.kane?.evidence, 'first', assets, `hop${idx + 1}-from.jpg`);
+  tl.scene('hop', dur, { n: idx + 1, on: ctx.current, anchor: plan.anchor, route: plan.route || [], result: fail ? 'fail' : infra ? 'infra' : 'pass', landed: res.landed || null, oneLiner: res.kane?.oneLiner || res.kane?.reason || '', resultCode: res.kane?.resultCode ?? null, durationS: res.kane?.durationS ?? null, credits: r1(res.kane?.credits), img, imgFrom, walk: [2.6, walkEnd] });
+  planLines(plan, ctx.current).forEach((l, i) => tl.line(t0 + [0.2, 1.6, 2.4][i] , l, i === 0 ? 1.2 : 0.3));
+  resultLines(res).forEach((l, i) => tl.line(t0 + walkEnd + i * 2.2, l, 0.5));
+  tl.line(t0 + walkEnd + 0.6, []);
+  const planCap = ctx.afterFail ? `With Kane's evidence in hand, the agent re-plans: click "${plan.anchor}".` : `The agent has never seen this page. From memory it picks a link: "${plan.anchor}".`;
+  tl.caption(t0, t0 + 2.6, planCap);
+  tl.caption(t0 + 2.6, t0 + walkEnd, `Kane CLI clicks it in a real Chrome browser. ${res.kane?.durationS ? `${Math.round(res.kane.durationS)} s of real browsing, sped up.` : ''}`);
+  if (fail) {
+    tl.flashes.push(r1(t0 + walkEnd));
+    const split = dur - walkEnd > 14 ? t0 + walkEnd + 9 : t0 + dur;
+    const msg = ctx.fails ? 'Kane FAILs this hop too. The failure report goes back to the agent, and it re-plans.' : "The agent invented a link. Kane proved it isn't there. That evidence goes back to the agent.";
+    ctx.fails = (ctx.fails || 0) + 1;
+    tl.caption(t0 + walkEnd, split, msg, 'alert');
+    if (split < t0 + dur) tl.caption(split, t0 + dur, `Kane's verdict goes into the agent's next prompt: clicking "${plan.anchor}" on ${ctx.current} failed.`, 'alert');
+  } else if (infra) tl.caption(t0 + walkEnd, t0 + dur, "Kane could not start the browser. That is not the agent's fault, so it simply retries.", 'warn');
+  else tl.caption(t0 + walkEnd, t0 + dur, `PASS. The link is real: Kane landed on ${res.landed}.`, 'ok');
+  ctx.afterFail = fail;
+  if (res.type === 'hop_passed') ctx.current = res.landed;
+}
+
+function addIntro(tl, run, runDir) {
+  const firstFail = run.steps.find((s) => s.res.type === 'hop_refuted');
+  const claim = firstFail ? [firstFail.plan.on || run.from, firstFail.plan.anchor, ...(firstFail.plan.route || [])] : null;
+  tl.scene('title', D.title, {});
+  tl.line(0.4, [S('prompt', '$ '), S('', `hopproof race "${run.from}" "${run.to}" --certify`)], 1.4);
+  tl.line(2.3, [S('bold', `hopproof: ${run.from}  ->  ${run.to}`)]);
+  tl.line(2.5, [S('dim', `run dir ${runDir}`)]);
+  tl.line(2.7, [S('dim', 'The agent has never seen these pages. Kane CLI walks every hop in a real browser.')]);
+  tl.line(2.8, []);
+  tl.caption(0.6, D.title, 'The agent plans from memory. Kane CLI walks every hop in a real browser.');
+  tl.scene('problem', D.problem, { claim, badAnchor: firstFail?.plan.anchor || null });
+  tl.caption(D.title, D.title + D.problem, "Agents can't check their own work. Ask an LLM for a Wikipedia path and it confidently names links that don't exist.");
+}
+
+function addRaceEnd(tl, run) {
+  const t0 = tl.t;
+  const e = run.end;
+  tl.scene('raceEnd', D.raceEnd, { reached: e.reached, finished: e.finished, path: e.path, refutedAnchors: run.steps.filter((s) => s.res.type === 'hop_refuted').map((s) => ({ on: s.plan.on, anchor: s.plan.anchor })) });
+  tl.line(t0 + 0.3, [S(e.reached ? 'green bold' : 'red bold', e.reached ? `REACHED ${run.to}` : `STOPPED before ${run.to}`), S('bold', ` in ${e.hops} hops`)]);
+  tl.line(t0 + 0.6, [S('', `path: ${e.path.join(' > ')}`)]);
+  tl.line(t0 + 0.9, [S('', 'hallucinations Kane caught: '), S('red', String(e.refuted)), S('', `   Kane credits: ${e.credits}   planner: $${e.plannerUsd}`)]);
+  tl.caption(t0, t0 + D.raceEnd, e.reached ? `Reached ${run.to} in ${e.hops} hops. Every hop was clicked by Kane in a real browser.` : `The agent stopped before ${run.to}. Kane still logged proof for every hop.`, e.reached ? 'ok' : '');
+}
+
+function addCertify(tl, run, dur, assets) {
+  const c = run.cert;
+  const t0 = tl.t;
+  const img = extractShot(c.replay?.evidence, 'last', assets, 'certify-replay.jpg') || extractShot(c.author?.evidence, 'last', assets, 'certify-author.jpg');
+  const authorOk = c.author?.verdict === 'passed';
+  const replayOk = c.replay ? c.replay.exitCode === 0 : null;
+  tl.scene('certify', dur, { hops: run.end.hops, testFile: c.testFile || null, authorOk, replayOk, proven: Boolean(c.proven), authorS: c.author?.durationS ?? null, replayS: c.replay?.durationS ?? null, img, marks: [4, 10, 16] });
+  tl.line(t0 + 0.2, []);
+  tl.line(t0 + 0.4, [S('kane', '[kane]'), S('', ` certifying: re-walking all ${run.end.hops} hops as one test, then replaying it with no LLM and no self-heal...`)], 1.2);
+  const pf = (ok) => (ok === null ? S('dim', 'skipped') : ok ? S('green', 'PASS') : S('red', 'FAIL'));
+  tl.line(t0 + 16, [S('kane', '[kane]'), S('', ' author run '), pf(authorOk), S('', '   deterministic replay '), pf(replayOk), S('', '   => '), S(c.proven ? 'green' : 'red', c.proven ? 'ROUTE PROVEN' : 'NOT PROVEN')], 0.6);
+  if (c.testFile) tl.line(t0 + 16.8, [S('dim', `test saved: ${c.testFile}`)]);
+  tl.caption(t0, t0 + 10, 'Certify: Kane re-walks the whole route as one test and saves it as a _test.md file.');
+  tl.caption(t0 + 10, t0 + 16, 'Then it replays that test with no LLM and no self-heal. Same clicks, same result, or it fails.');
+  tl.caption(t0 + 16, t0 + dur, c.proven ? 'Green twice: the route is PROVEN.' : 'The replay did not match: the route is NOT proven, and the video says so.', c.proven ? 'ok' : 'alert');
+}
+
+function addGate(tl, gate, dur, assets, runDir) {
+  const t0 = tl.t;
+  const entries = gate.map((g, i) => ({ attempt: g.attempt ?? i + 1, verdict: g.verdict, oneLiner: g.oneLiner || g.reason || '', credits: r1(g.credits) }));
+  const lastEv = [...gate].reverse().find((g) => g.evidence)?.evidence;
+  const img = extractShot(lastEv, 'last', assets, 'gate.jpg');
+  let report = null;
+  if (!img && existsSync(path.join(runDir, 'report.html'))) { copyFileSync(path.join(runDir, 'report.html'), path.join(assets, 'report.html')); report = 'report.html'; }
+  tl.scene('gate', dur, { entries, img, report });
+  tl.line(t0 + 0.2, []);
+  tl.line(t0 + 0.4, [S('prompt', '# '), S('dim', 'Claude Code Stop hook: scripts/hooks/kane-stop-gate.mjs')], 0.8);
+  entries.slice(-4).forEach((g, i) => {
+    const ok = g.verdict === 'passed';
+    tl.line(t0 + 2.5 + i * 1.6, [S('kane', '[gate]'), S('', ` attempt ${g.attempt}  `), S(ok ? 'green' : 'red', ok ? 'PASS' : 'FAIL'), S('', `  ${g.oneLiner}  `), S('dim', `${g.credits} cr`)], 0.5);
+  });
+  const lastOk = entries.at(-1)?.verdict === 'passed';
+  tl.line(t0 + 3 + Math.min(entries.length, 4) * 1.6, [S('kane', '[gate]'), S('', ' '), lastOk ? S('green', 'report verified by Kane: agent may stop') : S('red', 'report not verified: agent must keep working')], 0.5);
+  tl.caption(t0, t0 + dur, 'We built this with Claude Code. A Stop hook ran Kane on our own report page before the agent was allowed to say "done".', lastOk ? 'ok' : '');
+}
+
+/** Short race: hand unused race time to the other scenes (mutates a copy of FIXED). */
+let D = { ...FIXED };
+function spreadSlack(slack, hasCert, hasGate) {
+  D = { ...FIXED };
+  if (slack < 0) { // long race: trim the explainer scenes so hops keep their time
+    for (const [k, cut] of [['gate', 6], ['certify', 4], ['problem', 4], ['numbers', 4], ['raceEnd', 2]]) { const c = Math.min(cut, -slack); D[k] -= c; slack += c; }
+    return;
+  }
+  const order = [['raceEnd', 5], ['certify', hasCert ? 6 : 0], ['gate', hasGate ? 6 : 0], ['problem', 4], ['numbers', 4], ['title', 2]];
+  for (const [k, cap] of order) { const add = Math.min(cap, Math.max(0, slack)); D[k] += add; slack -= add; }
+}
+
+export function buildStory({ runDir, gateFile, assets }) {
+  const run = readRun(runDir);
+  if (!run.from || !run.to) throw new Error(`no race_start in ${runDir}/events.ndjson`);
+  const gate = readNdjson(gateFile);
+  const hasCert = Boolean(run.cert);
+  const hasGate = gate.length > 0;
+  const fixed = FIXED.title + FIXED.problem + FIXED.raceEnd + (hasCert ? FIXED.certify : 0) + (hasGate ? FIXED.gate : 0) + FIXED.numbers + FIXED.outro;
+  const budget = Math.max(TARGET_TOTAL - fixed, run.steps.length * HOP.passMin);
+  const durs = hopDurations(run.steps, budget);
+  spreadSlack(budget - durs.reduce((a, b) => a + b, 0), hasCert, hasGate);
+  const tl = new Timeline();
+  addIntro(tl, run, path.relative(process.cwd(), path.resolve(runDir)));
+  const ctx = { current: run.from, afterFail: false };
+  run.steps.forEach((s, i) => addHop(tl, s, i, durs[i], ctx, assets));
+  addRaceEnd(tl, run);
+  if (hasCert) addCertify(tl, run, D.certify, assets);
+  if (hasGate) addGate(tl, gate, D.gate, assets, runDir);
+  const gateCredits = r1(gate.reduce((a, g) => a + (g.credits || 0), 0));
+  const certCredits = r1((run.cert?.author?.credits || 0) + (run.cert?.replay?.credits || 0));
+  const numbersT0 = tl.t;
+  tl.scene('numbers', D.numbers, { hops: run.end.hops, refuted: run.end.refuted, credits: run.end.credits, certCredits, gateCredits, plannerUsd: run.end.plannerUsd, proven: hasCert ? Boolean(run.cert.proven) : null, from: run.from, to: run.to, runDir: path.relative(process.cwd(), path.resolve(runDir)) });
+  tl.caption(numbersT0, numbersT0 + D.numbers, 'Try it: replaying a recorded race needs no account and no credits.');
+  tl.scene('outro', D.outro, {});
+  return { meta: { from: run.from, to: run.to, runDir, finished: run.end.finished, total: r1(tl.t), width: 1920, height: 1080 }, scenes: tl.scenes, term: tl.term, captions: tl.captions, flashes: tl.flashes };
+}
+
+function main(argv) {
+  const args = argv.slice(2);
+  const runDir = args[0];
+  if (!runDir || runDir.startsWith('--')) { console.error('usage: node video/build-story.mjs <runDir> [--gate .kane-loop/gate.ndjson] [--out video/out/story.json]'); return 2; }
+  const out = path.resolve(flag(args, '--out', 'video/out/story.json'));
+  const assets = path.join(path.dirname(out), 'assets');
+  rmSync(assets, { recursive: true, force: true });
+  mkdirSync(assets, { recursive: true });
+  const story = buildStory({ runDir, gateFile: flag(args, '--gate', '.kane-loop/gate.ndjson'), assets });
+  story.meta.assets = path.relative(path.resolve('video'), assets).split(path.sep).join('/');
+  writeFileSync(out, `${JSON.stringify(story, null, 2)}\n`);
+  const hops = story.scenes.filter((s) => s.kind === 'hop');
+  console.log(`story: ${out}\n  ${story.scenes.length} scenes, ${hops.length} hop steps, total ${story.meta.total}s, screenshots ${hops.filter((h) => h.img).length}/${hops.length}${story.meta.finished ? '' : '  (race not finished yet)'}`);
+  return 0;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) process.exitCode = main(process.argv);

@@ -5,17 +5,30 @@
 // stderr, so Claude keeps working. Kane PASS -> remember the hash, allow the stop.
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync, openSync, closeSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const STATE = path.join(ROOT, '.kane-loop');
+const STATE = process.env.KANE_GATE_STATE || path.join(ROOT, '.kane-loop');
+const REPORT = process.env.KANE_GATE_REPORT || path.join(ROOT, 'src/report.mjs');
 const MAX_ATTEMPTS = Number(process.env.KANE_GATE_MAX_ATTEMPTS || 3);
-const hashOf = (f) => createHash('sha256').update(readFileSync(path.join(ROOT, f))).digest('hex').slice(0, 16);
+const hashOf = (f) => createHash('sha256').update(readFileSync(f)).digest('hex').slice(0, 16);
 const read = (f, d) => (existsSync(path.join(STATE, f)) ? readFileSync(path.join(STATE, f), 'utf8').trim() : d);
 const write = (f, v) => { mkdirSync(STATE, { recursive: true }); writeFileSync(path.join(STATE, f), `${v}\n`); };
 const log = (e) => { mkdirSync(STATE, { recursive: true }); appendFileSync(path.join(STATE, 'gate.ndjson'), `${JSON.stringify({ at: new Date().toISOString(), ...e })}\n`); };
+
+const drifts = (race) => race.hops.filter((h) => h.expect && String(h.expect).toLowerCase() !== String(h.landed).toLowerCase()).length;
+
+/** One gate at a time: concurrent Stop events would otherwise launch two browsers on one port. */
+function lock() {
+  mkdirSync(STATE, { recursive: true });
+  const f = path.join(STATE, 'gate.lock');
+  try { closeSync(openSync(f, 'wx')); return () => rmSync(f, { force: true }); } catch {
+    if (Date.now() - statSync(f).mtimeMs > 6 * 60 * 1000) { rmSync(f, { force: true }); return lock(); }
+    return null;
+  }
+}
 
 export function gateObjective(url, race) {
   return [
@@ -24,6 +37,7 @@ export function gateObjective(url, race) {
     `Verify the status badge says "${race.reached ? 'REACHED' : 'NOT REACHED'}".`,
     `Verify the "Path walked by Kane" list has exactly ${race.hops.length} items and its last item ends with "${race.to}".`,
     `Verify the "Hallucinations Kane caught" list shows "${race.refuted[0]?.anchor ?? 'None'}".`,
+    `Verify the summary line shows "${drifts(race)} ${drifts(race) === 1 ? 'drift' : 'drifts'}".`,
   ].join(' ');
 }
 
@@ -34,15 +48,21 @@ async function serve(html) {
 }
 
 async function main() {
-  const h = hashOf('src/report.mjs');
+  const h = hashOf(REPORT);
   if (read('last-green', '') === h) return 0;
+  const unlock = lock();
+  if (!unlock) { process.stdout.write(JSON.stringify({ systemMessage: 'kane gate: another gate run is in progress' })); return 0; }
+  try { return await gate(h); } finally { unlock(); }
+}
+
+async function gate(h) {
   const attempts = Number(read(`attempts-${h}`, 0));
   if (attempts >= MAX_ATTEMPTS) {
     process.stdout.write(JSON.stringify({ systemMessage: `kane gate: ${attempts} failed attempts on this report version, escalating to a human` }));
     return 0;
   }
   write(`attempts-${h}`, attempts + 1);
-  const { toHtml } = await import(`${pathToFileURL(path.join(ROOT, 'src/report.mjs')).href}?v=${h}`);
+  const { toHtml } = await import(`${pathToFileURL(REPORT).href}?v=${h}`);
   const { runKane } = await import(pathToFileURL(path.join(ROOT, 'src/kane.mjs')).href);
   const race = JSON.parse(readFileSync(path.join(ROOT, 'tests/fixtures/race.json'), 'utf8'));
   const { server, url } = await serve(toHtml(race, null));
@@ -65,6 +85,6 @@ async function main() {
   return 2;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().then((code) => { process.exitCode = code; }, (e) => { process.stdout.write(JSON.stringify({ systemMessage: `kane gate error: ${e.message}` })); process.exitCode = 0; });
 }

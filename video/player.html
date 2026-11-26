@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>hopproof demo player</title>
+<style>
+  :root {
+    --bg: #0a0e14; --panel: #11161f; --line: #232b38; --text: #e6edf3; --dim: #7d8896;
+    --cyan: #47d4ec; --mag: #ee7ae0; --green: #3ddc84; --red: #ff5f5f; --yellow: #f7c948;
+    --mono: "DejaVu Sans Mono", "Liberation Mono", monospace;
+    --sans: system-ui, "Noto Sans", "Liberation Sans", "DejaVu Sans", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--sans); }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+
+  /* top bar */
+  #top { position: absolute; left: 48px; right: 48px; top: 26px; height: 52px; display: flex; align-items: center; justify-content: space-between; }
+  #brand { font: 700 34px var(--mono); letter-spacing: -0.5px; }
+  #brand span { color: var(--green); }
+  #where { font: 600 24px var(--sans); color: var(--dim); }
+  #where b { color: var(--text); }
+
+  /* terminal pane */
+  #term { position: absolute; left: 48px; top: 96px; width: 1030px; height: 712px; background: #05080c; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .chrome { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 18px; background: #151b25; border-bottom: 1px solid var(--line); font: 500 18px var(--sans); color: var(--dim); }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: #3a4353; }
+  .chrome .label { margin-left: 12px; }
+  #lines { position: absolute; left: 0; right: 0; top: 44px; bottom: 0; padding: 14px 24px 18px; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; font: 400 23px/1.45 var(--mono); white-space: pre-wrap; word-break: break-word; }
+  .ln { flex: none; min-height: 1.45em; }
+  .agent { color: var(--cyan); font-weight: 700; } .kane { color: var(--mag); font-weight: 700; }
+  .green { color: var(--green); font-weight: 700; } .red { color: var(--red); font-weight: 700; } .yellow { color: var(--yellow); }
+  .dim { color: var(--dim); } .bold { font-weight: 700; color: #fff; } .prompt { color: var(--green); font-weight: 700; }
+  .cursor { display: inline-block; width: 0.6em; height: 1.1em; vertical-align: -0.15em; background: var(--text); }
+
+  /* right pane */
+  #right { position: absolute; left: 1106px; top: 96px; width: 766px; height: 712px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--panel); }
+  #right.fail { border: 3px solid var(--red); box-shadow: 0 0 60px rgba(255,95,95,.35); }
+  #right.pass { border: 3px solid var(--green); }
+  .url { flex: 1; margin-left: 10px; height: 30px; border-radius: 15px; background: #0b0f15; color: #c9d3de; font: 400 17px var(--mono); display: flex; align-items: center; padding: 0 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #view { position: absolute; left: 0; right: 0; top: 44px; bottom: 0; }
+  #view img.shot { width: 100%; height: 100%; object-fit: cover; object-position: 40% top; display: block; }
+  .badge { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 24px; font: 700 30px/1.25 var(--sans); }
+  .badge.pass { background: rgba(8,40,22,.92); color: var(--green); }
+  .badge.fail { background: rgba(60,8,8,.94); color: #ffd6d6; }
+  .badge.fail b { color: var(--red); }
+  .badge .sub { display: block; margin-top: 6px; font: 500 20px var(--sans); color: #c9d3de; }
+  .walk { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(5,8,12,.72); }
+  .walk { padding: 0 40px; text-align: center; }
+  .walk .big { font: 700 40px var(--sans); white-space: nowrap; }
+  .walk .big .n { font-family: var(--mono); color: var(--mag); }
+  .walk .small { margin-top: 14px; font: 500 22px/1.4 var(--sans); color: #c9d3de; }
+  .bar { margin-top: 26px; width: 520px; height: 10px; border-radius: 5px; background: #2a3240; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--mag); }
+  .stamp { position: absolute; top: 120px; left: 50%; transform: translateX(-50%) rotate(-6deg); padding: 10px 26px; border: 6px solid var(--red); color: var(--red); font: 900 54px var(--sans); letter-spacing: 2px; background: rgba(10,0,0,.6); white-space: nowrap; }
+
+  /* cards inside right pane */
+  .card { position: absolute; inset: 0; padding: 48px 48px; display: flex; flex-direction: column; }
+  .card h2 { font: 800 40px/1.2 var(--sans); margin-bottom: 26px; }
+  .card p { font: 500 28px/1.4 var(--sans); color: #c9d3de; }
+  .title-card { justify-content: center; }
+  .title-card .logo { font: 800 128px/1 var(--mono); letter-spacing: -4px; }
+  .title-card .logo span { color: var(--green); }
+  .title-card .tag { margin-top: 34px; font: 600 36px/1.35 var(--sans); }
+  .title-card .tag em { font-style: normal; color: var(--mag); }
+  .chain { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+  .chain.tight .node { font-size: 26px; padding: 8px 18px; }
+  .card.compact h2 { font-size: 34px; margin-bottom: 18px; } .card.compact p { font-size: 25px; }
+  .chain.tight .arrow { font-size: 18px; }
+  .node { font: 600 30px var(--mono); padding: 12px 20px; border-radius: 10px; background: #1a212d; border: 1px solid var(--line); }
+  .node.bad { border: 2px solid var(--red); color: var(--red); }
+  .node.bad s { text-decoration-thickness: 3px; }
+  .node .note { font: 700 20px var(--sans); color: var(--red); margin-left: 12px; }
+  .arrow { font: 700 24px var(--mono); color: var(--dim); padding-left: 24px; }
+  .node.ok { border-color: var(--green); }
+  .node.end { background: #0e2a1a; border: 2px solid var(--green); color: var(--green); }
+  .side { font: 500 22px var(--mono); color: var(--red); padding-left: 48px; }
+  .steps { display: flex; flex-direction: column; gap: 22px; }
+  .step { display: flex; align-items: center; gap: 20px; font: 600 28px/1.3 var(--sans); opacity: .3; }
+  .step.on { opacity: 1; }
+  .step .k { flex: none; width: 92px; text-align: center; padding: 6px 0; border-radius: 8px; font: 800 22px var(--mono); background: #2a3240; color: var(--dim); }
+  .step.on .k.ok { background: var(--green); color: #04210f; } .step.on .k.no { background: var(--red); color: #2a0000; }
+  .step code { font: 500 22px var(--mono); color: var(--yellow); }
+  .proven { margin-top: 34px; align-self: flex-start; padding: 12px 30px; border: 6px solid var(--green); color: var(--green); font: 900 60px var(--sans); letter-spacing: 3px; transform: rotate(-3deg); }
+  .proven.no { border-color: var(--red); color: var(--red); }
+  .thumb { margin-top: auto; height: 210px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+  .thumb img, .thumb iframe { width: 100%; height: 100%; object-fit: cover; object-position: top; border: 0; background: #fff; }
+  table.gate { width: 100%; border-collapse: collapse; font: 500 20px/1.3 var(--sans); }
+  table.gate td { padding: 8px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.gate td.v { font: 800 22px var(--mono); width: 92px; }
+  table.gate td.a { color: var(--dim); width: 120px; white-space: nowrap; }
+
+  /* full-screen cards */
+  #full { position: absolute; inset: 0; background: var(--bg); display: none; padding: 110px 120px; flex-direction: column; }
+  #full.show { display: flex; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; margin-top: 40px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 30px 32px; }
+  .stat .v { font: 800 92px/1 var(--mono); }
+  .stat .l { margin-top: 14px; font: 600 26px/1.3 var(--sans); color: #c9d3de; }
+  .cmds { margin-top: 48px; background: #05080c; border: 1px solid var(--line); border-radius: 14px; padding: 28px 36px; font: 500 32px/1.7 var(--mono); }
+  .cmds .c { color: var(--dim); font-size: 24px; }
+  .outro { align-items: center; justify-content: center; text-align: center; }
+  .outro .logo { font: 800 150px/1 var(--mono); letter-spacing: -5px; } .outro .logo span { color: var(--green); }
+  .outro .url2 { margin-top: 50px; font: 700 52px var(--mono); }
+  .outro .by { margin-top: 30px; font: 600 36px var(--sans); color: #c9d3de; }
+  .outro .tag { margin-top: 26px; font: 800 40px var(--sans); color: var(--mag); }
+
+  /* lower third */
+  #cap { position: absolute; left: 48px; right: 48px; top: 836px; height: 200px; display: flex; align-items: center; padding: 0 44px; border-radius: 14px; background: #141a24; border-left: 10px solid var(--cyan); font: 700 44px/1.25 var(--sans); opacity: 0; }
+  #cap.ok { border-left-color: var(--green); }
+  #cap.alert { background: #3a0b0b; border-left-color: var(--red); color: #fff; }
+  #cap.warn { border-left-color: var(--yellow); }
+  #flash { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(255,40,40,.25), rgba(255,40,40,.75)); opacity: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="top"><div id="brand">hop<span>proof</span></div><div id="where"></div></div>
+  <div id="term">
+    <div class="chrome"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="label">terminal: the agent and Kane CLI</span></div>
+    <div id="lines"></div>
+  </div>
+  <div id="right">
+    <div class="chrome"><i class="dot"></i><i class="dot"></i><i class="dot"></i><div class="url" id="url"></div></div>
+    <div id="view"></div>
+  </div>
+  <div id="cap"></div>
+  <div id="full"></div>
+  <div id="flash"></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const wiki = (t) => `en.wikipedia.org/wiki/${String(t || '').replace(/ /g, '_')}`;
+let story = null;
+let base = '';
+const asset = (f) => (f ? `${base}${story.meta.assets}/${f}` : null);
+
+// ---------- terminal ----------
+let termKey = '';
+function renderTerm(t) {
+  const shown = story.term.filter((l) => l.t <= t);
+  const last = shown.at(-1);
+  const frac = (l) => (l.type > 0 ? clamp((t - l.t) / l.type, 0, 1) : 1);
+  const key = `${shown.length}:${last ? Math.floor(frac(last) * 200) : 0}:${Math.floor(t * 2) % 2}`;
+  if (key === termKey) return;
+  termKey = key;
+  const html = shown.map((l, i) => {
+    const total = l.spans.reduce((a, s) => a + s[1].length, 0);
+    let left = Math.floor(total * frac(l));
+    const body = l.spans.map(([cls, text]) => { const part = text.slice(0, Math.max(0, left)); left -= text.length; return part ? `<span class="${cls}">${esc(part)}</span>` : ''; }).join('');
+    const cur = i === shown.length - 1 && Math.floor(t * 2) % 2 === 0 ? '<span class="cursor"></span>' : '';
+    return `<div class="ln">${body}${cur}</div>`;
+  });
+  $('lines').innerHTML = html.slice(-60).join('');
+}
+
+// ---------- right pane per scene ----------
+const views = {
+  title: () => ({ url: 'hopproof', html: `<div class="card title-card"><div class="logo">hop<span>proof</span></div><div class="tag">The agent plans from memory.<br><em>Kane CLI</em> walks every hop in a real browser.</div></div>` }),
+  problem(s, lt) {
+    const c = s.claim;
+    if (!c) return { url: 'the problem', html: `<div class="card"><h2>Agents can't check their own work.</h2><p>Ask an LLM for a Wikipedia path and it confidently names links that don't exist.</p></div>` };
+    const nodes = c.slice(0, 5).map((n, i) => {
+      const bad = i === 1 && lt > 6;
+      const vis = lt > 1.5 + i * 0.9 ? '' : 'style="opacity:0"';
+      return `${i ? `<div class="arrow" ${vis}>clicks</div>` : ''}<div class="node ${bad ? 'bad' : ''}" ${vis}>${bad ? `<s>${esc(n)}</s><span class="note">no such link on ${esc(c[0])}</span>` : esc(n)}</div>`;
+    }).join('');
+    return { url: 'the problem', html: `<div class="card compact"><h2>We asked the agent for a route. It said:</h2><div class="chain tight">${nodes}</div>${lt > 6 ? '<p style="margin-top:18px">Sounds plausible. The first link does not exist.</p>' : ''}</div>` };
+  },
+  hop(s, lt) {
+    const [w0, w1] = s.walk;
+    const url = wiki(s.on);
+    if (lt < w0) return { url, html: s.imgFrom ? `<img class="shot" src="${asset(s.imgFrom)}" style="opacity:.35">` : '', cls: '' };
+    if (lt < w1) {
+      const p = clamp((lt - w0) / (w1 - w0), 0, 1);
+      const secs = s.durationS ? Math.round(s.durationS * p) : Math.round(p * 30);
+      const bg = s.imgFrom ? `<img class="shot" src="${asset(s.imgFrom)}">` : '';
+      return { url, html: `${bg}<div class="walk"><div class="big">Kane walking the page&hellip; <span class="n">${secs} s</span></div><div class="small">looking for the link "${esc(s.anchor)}"${s.durationS ? `<br>${Math.round(s.durationS)} s of real time, sped up` : ''}</div><div class="bar"><i style="width:${p * 100}%"></i></div></div>` };
+    }
+    const img = s.img ? `<img class="shot" src="${asset(s.img)}">` : '';
+    if (s.result === 'pass') return { url: wiki(s.landed), cls: 'pass', html: `${img}<div class="badge pass">Kane in real Chrome: PASS<span class="sub">landed on ${esc(s.landed)}  &middot;  ${s.durationS ?? '?'} s, ${s.credits} credits</span></div>` };
+    if (s.result === 'fail') return { url, cls: 'fail', html: `${img}<div class="stamp">LINK NOT FOUND</div><div class="badge fail"><b>FAIL:</b> ${esc(s.oneLiner)}<span class="sub">Kane result code ${s.resultCode ?? '?'}  &middot;  the agent claimed "${esc(s.anchor)}"</span></div>` };
+    return { url, html: `<div class="walk"><div class="big" style="color:var(--yellow)">INFRA</div><div class="small">Kane could not start. Not the agent's fault.</div></div>` };
+  },
+  raceEnd(s, lt) {
+    const nodes = s.path.map((n, i) => {
+      const side = s.refutedAnchors.filter((r) => r.on === n).map((r) => `<div class="side">x "${esc(r.anchor)}" refuted by Kane</div>`).join('');
+      const last = i === s.path.length - 1;
+      return `${i ? '<div class="arrow">clicked</div>' : ''}<div class="node ${last && s.reached ? 'end' : 'ok'}" style="opacity:${lt > 0.4 + i * 0.5 ? 1 : 0}">${esc(n)}</div>${side}`;
+    }).join('');
+    return { url: 'route walked by Kane', html: `<div class="card"><h2>${s.reached ? 'Reached' : s.finished ? 'Stopped' : 'So far'}: the route Kane walked</h2><div class="chain">${nodes}</div></div>` };
+  },
+  certify(s, lt) {
+    const [m1, m2, m3] = s.marks;
+    const k = (ok) => (ok === null ? '<span class="k">SKIP</span>' : `<span class="k ${ok ? 'ok' : 'no'}">${ok ? 'PASS' : 'FAIL'}</span>`);
+    const step = (on, badge, text) => `<div class="step ${on ? 'on' : ''}">${on ? badge : '<span class="k">...</span>'}<div>${text}</div></div>`;
+    return { url: 'hopproof certify', html: `<div class="card"><h2>Certify the route</h2><div class="steps">
+      ${step(lt > m1, k(s.authorOk), `Kane re-walks all ${s.hops} hops as one test${s.authorS ? ` (${Math.round(s.authorS)} s)` : ''}`)}
+      ${step(lt > m1 + 3, '<span class="k ok">SAVED</span>', `<code>${esc(s.testFile || '_test.md')}</code>`)}
+      ${step(lt > m2, k(s.replayOk), 'Replay with <code>--no-adaptive-heal</code>: no LLM, no self-heal')}
+      </div>${lt > m3 ? `<div class="proven ${s.proven ? '' : 'no'}">${s.proven ? 'PROVEN' : 'NOT PROVEN'}</div>` : ''}</div>` };
+  },
+  gate(s, lt) {
+    const rows = s.entries.slice(-4).map((g, i) => `<tr style="opacity:${lt > 2.5 + i * 1.6 ? 1 : 0.15}"><td class="a">attempt ${g.attempt}</td><td class="v" style="color:${g.verdict === 'passed' ? 'var(--green)' : 'var(--red)'}">${g.verdict === 'passed' ? 'PASS' : 'FAIL'}</td><td>${esc(g.oneLiner)}</td></tr>`).join('');
+    const thumb = s.img ? `<div class="thumb"><img src="${asset(s.img)}"></div>` : s.report ? `<div class="thumb"><iframe src="${asset(s.report)}" scrolling="no"></iframe></div>` : '';
+    const last = s.entries.at(-1);
+    const ok = last?.verdict === 'passed';
+    const verdict = lt > 3 + Math.min(s.entries.length, 4) * 1.6 ? `<div class="proven ${ok ? '' : 'no'}" style="font-size:36px;margin-top:22px;padding:6px 22px;border-width:5px">${ok ? 'DONE ALLOWED' : 'KEEP WORKING'}</div>` : '';
+    return { url: '.kane-loop/gate.ndjson', html: `<div class="card"><h2>Stop hook: Kane checks our report page</h2><p style="font-size:24px;margin-bottom:20px">Each time the coding agent tried to stop, the hook rendered report.html and had Kane verify it in a browser. FAIL means keep working.</p><table class="gate">${rows}</table>${verdict}${thumb}</div>` };
+  },
+};
+
+const full = {
+  numbers: (s) => `<h2 style="font:800 60px var(--sans)">${esc(s.from)} to ${esc(s.to)}, by the numbers</h2>
+    <div class="stats">
+      <div class="stat"><div class="v" style="color:var(--green)">${s.hops}</div><div class="l">hops proven by Kane in real Chrome</div></div>
+      <div class="stat"><div class="v" style="color:var(--red)">${s.refuted}</div><div class="l">hallucinated links caught</div></div>
+      <div class="stat"><div class="v" style="color:var(--mag)">${Math.round(s.credits * 10) / 10}</div><div class="l">Kane credits for the race${s.certCredits ? ` (+${s.certCredits} certify)` : ''}</div></div>
+      <div class="stat"><div class="v" style="color:${s.proven === false ? 'var(--red)' : 'var(--cyan)'};font-size:${s.proven === null ? 92 : 64}px">${s.proven === null ? `$${s.plannerUsd}` : s.proven ? 'PROVEN' : 'NO'}</div><div class="l">${s.proven === null ? 'planner cost' : 'route certificate'}</div></div>
+    </div>
+    <div class="cmds"><div class="c"># run a race (Kane + Claude)</div>hopproof race "Kevin Bacon" "Philosophy" --certify<div class="c"># replay any recorded race: no account needed</div>hopproof replay ${esc(s.runDir)}</div><p style="margin-top:36px;font:600 34px var(--sans);color:#c9d3de">Replaying a recorded race needs no account and no credits.</p>`,
+  outro: () => `<div class="logo">hop<span>proof</span></div><div class="url2">github.com/kaydash/kaneclihack_public</div><div class="by">Built with Claude Code + Kane CLI</div><div class="tag">#KaneCLIHackathon</div>`,
+};
+
+// ---------- frame ----------
+let lastScene = null;
+let lastHtml = '';
+function render(t) {
+  const s = story.scenes.findLast((x) => x.t0 <= t) || story.scenes[0];
+  const lt = t - s.t0;
+  renderTerm(t);
+  const isFull = !!full[s.kind];
+  $('full').className = isFull ? `show ${s.kind === 'outro' ? 'outro' : ''}` : '';
+  if (isFull) {
+    const h = full[s.kind](s, lt);
+    if (h !== lastHtml) { $('full').innerHTML = h; lastHtml = h; }
+  } else {
+    const v = views[s.kind](s, lt);
+    if (v.html !== lastHtml) { $('view').innerHTML = v.html; lastHtml = v.html; }
+    $('url').textContent = v.url;
+    $('right').className = v.cls || '';
+  }
+  const hopN = s.kind === 'hop' ? `  &middot;  step <b>${s.n}</b>` : '';
+  $('where').innerHTML = `<b>${esc(story.meta.from)}</b> to <b>${esc(story.meta.to)}</b>${hopN}`;
+  const cap = story.captions.findLast((c) => c.t0 <= t && t < c.t1);
+  const capEl = $('cap');
+  if (cap && !isFull) {
+    capEl.textContent = cap.text;
+    capEl.className = cap.tone;
+    capEl.style.opacity = clamp(Math.min((t - cap.t0) / 0.3, (cap.t1 - t) / 0.3), 0, 1);
+  } else capEl.style.opacity = 0;
+  const f = story.flashes.map((x) => t - x).filter((d) => d >= 0 && d < 1.2);
+  $('flash').style.opacity = f.length ? (f[0] < 0.15 ? 1 : Math.max(0, 1 - (f[0] - 0.15) / 1.05)) * 0.9 : 0;
+  lastScene = s;
+}
+
+// ---------- boot ----------
+async function boot() {
+  const q = new URLSearchParams(location.search);
+  const src = q.get('story') || 'out/story.json';
+  base = src.includes('/') ? '' : '';
+  story = await (await fetch(src)).json();
+  await Promise.all(story.scenes.flatMap((s) => [s.img, s.imgFrom]).filter(Boolean).map((f) => new Promise((r) => { const i = new Image(); i.onload = i.onerror = r; i.src = asset(f); })));
+  window.__seek = (t) => { render(t); return true; };
+  window.__total = story.meta.total;
+  const start = Number(q.get('t') || 0);
+  render(start);
+  window.__ready = true;
+  if (q.get('paused') === '1') return;
+  window.__play = () => {
+    const t0 = performance.now() - start * 1000;
+    const tick = () => { const t = (performance.now() - t0) / 1000; render(Math.min(t, story.meta.total)); if (t < story.meta.total) requestAnimationFrame(tick); else window.__done = true; };
+    requestAnimationFrame(tick);
+  };
+  if (q.get('autoplay') !== '0') window.__play();
+}
+boot();
+</script>
+</body>
+</html>

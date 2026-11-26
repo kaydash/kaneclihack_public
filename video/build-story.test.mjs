@@ -1,0 +1,63 @@
+// node --test video/build-story.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { buildStory, hopDurations, readRun } from './build-story.mjs';
+
+const steps = (...types) => types.map((type) => ({ res: { type } }));
+const sum = (a) => a.reduce((x, y) => x + y, 0);
+
+function fakeRun({ cert = false } = {}) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'story-test-'));
+  const ev = [
+    { type: 'race_start', from: 'A', to: 'C' },
+    { type: 'plan', on: 'A', anchor: 'Nope', route: ['Nope', 'C'] },
+    { type: 'hop_refuted', on: 'A', anchor: 'Nope', kane: { oneLiner: 'no such link', resultCode: 750, durationS: 30, credits: 5, evidence: '/does/not/exist.evidence' } },
+    { type: 'plan', on: 'A', anchor: 'B', route: ['B', 'C'] },
+    { type: 'hop_passed', on: 'A', anchor: 'B', landed: 'B', kane: { durationS: 40, credits: 6 } },
+    { type: 'plan', on: 'B', anchor: 'C', route: ['C'] },
+    { type: 'hop_passed', on: 'B', anchor: 'C', landed: 'C', kane: { durationS: 20, credits: 4 } },
+    { type: 'race_end', reached: true, path: ['A', 'B', 'C'], hops: 2, refuted: 1, credits: 15, plannerUsd: 0.01 },
+  ];
+  writeFileSync(path.join(dir, 'events.ndjson'), `${ev.map((e) => JSON.stringify(e)).join('\n')}\n`);
+  if (cert) writeFileSync(path.join(dir, 'certificate.json'), JSON.stringify({ proven: true, testFile: 't_test.md', author: { verdict: 'passed' }, replay: { exitCode: 0 } }));
+  return dir;
+}
+
+test('hopDurations: refuted hops stay longer than passing hops and fit the budget', () => {
+  const d = hopDurations(steps('hop_refuted', 'hop_passed', 'hop_refuted', 'hop_passed', 'hop_passed', 'hop_passed'), 81);
+  assert.ok(d[0] > d[1]);
+  assert.ok(Math.abs(sum(d) - 81) < 1);
+});
+
+test('hopDurations: very long race keeps minimums instead of going to zero', () => {
+  const d = hopDurations(steps(...Array(8).fill('hop_passed'), ...Array(5).fill('hop_refuted')), 81);
+  assert.ok(d.every((x) => x >= 6));
+  assert.ok(d.slice(8).every((x) => x >= 13));
+});
+
+test('readRun pairs plans with results and reads race_end', () => {
+  const run = readRun(fakeRun());
+  assert.equal(run.steps.length, 3);
+  assert.equal(run.steps[0].plan.anchor, 'Nope');
+  assert.equal(run.end.refuted, 1);
+  assert.equal(run.end.reached, true);
+});
+
+test('buildStory: scenes are contiguous, total lands near 3:00-3:15, cert scene only when present', () => {
+  const assets = mkdtempSync(path.join(os.tmpdir(), 'story-assets-'));
+  const gateFile = path.join(assets, 'gate.ndjson');
+  writeFileSync(gateFile, `${JSON.stringify({ attempt: 1, verdict: 'passed', oneLiner: 'ok', credits: 3 })}\n`);
+  for (const cert of [false, true]) {
+    const s = buildStory({ runDir: fakeRun({ cert }), gateFile, assets });
+    for (let i = 1; i < s.scenes.length; i += 1) assert.ok(Math.abs(s.scenes[i].t0 - (s.scenes[i - 1].t0 + s.scenes[i - 1].dur)) < 0.2);
+    assert.equal(s.scenes.some((x) => x.kind === 'certify'), cert);
+    assert.ok(s.meta.total >= 170 && s.meta.total <= 195, `total ${s.meta.total}`);
+    const numbers = s.scenes.find((x) => x.kind === 'numbers');
+    assert.ok(numbers.t0 + numbers.dur <= 180, 'numbers card ends before 3:00');
+    assert.ok(s.flashes.length === 1, 'one red flash for the one refuted hop');
+    assert.equal(s.scenes.find((x) => x.kind === 'hop').img, null, 'missing evidence is tolerated');
+  }
+});
