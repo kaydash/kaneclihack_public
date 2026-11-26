@@ -203,7 +203,13 @@ function addHop(tl, step, idx, dur, ctx, assets) {
     tl.caption(t0 + walkEnd, split, msg, 'alert');
     if (split < t0 + dur) tl.caption(split, t0 + dur, `Kane's verdict goes into the agent's next prompt: clicking "${plan.anchor}" on ${ctx.current} failed.`, 'alert');
   } else if (unobs) tl.caption(t0 + walkEnd, t0 + dur, "Kane passed, but did not report where it landed. We don't trust the agent's guess, so the race does not advance.", 'warn');
-  else if (infra) tl.caption(t0 + walkEnd, t0 + dur, "Kane could not start the browser. That is not the agent's fault, so it simply retries.", 'warn');
+  else if (infra) {
+    const v = res.kane?.verdict;
+    const msg = v === 'timeout' ? 'Kane timed out on this hop. A timeout is not evidence against the plan, so the agent retries.'
+      : v === 'inconclusive' ? 'Kane blamed its own click, not the link. That is not evidence against the plan, so the agent retries.'
+        : "Kane could not start the browser. That is not the agent's fault, so it simply retries.";
+    tl.caption(t0 + walkEnd, t0 + dur, msg, 'warn');
+  }
   else if (res.mismatch) tl.caption(t0 + walkEnd, t0 + dur, `Kane clicked it, but the page it reached is ${res.landed}, not ${res.claimed}.`, 'warn');
   else tl.caption(t0 + walkEnd, t0 + dur, `PASS. The link is real: Kane landed on ${res.landed}.`, 'ok');
   ctx.afterFail = fail;
@@ -215,6 +221,8 @@ function addIntro(tl, run, runDir) {
   const fr = firstFail?.plan.route || [];
   const rest = normT(fr[0]) === normT(firstFail?.plan.anchor) || normT(fr[0]) === normT(firstFail?.plan.expect) ? fr.slice(1) : fr;
   const claim = firstFail ? [firstFail.plan.on || run.from, firstFail.plan.anchor, ...rest] : null;
+  if (claim && normT(claim.at(-1)) !== normT(run.to)) claim.push(run.to);
+  else if (claim && claim.length === 2) claim.push(run.to);
   tl.scene('title', D.title, {});
   tl.line(0.4, [S('prompt', '$ '), S('', `hopproof race "${run.from}" "${run.to}" --certify`)], 1.4);
   tl.line(2.3, [S('bold', `hopproof: ${run.from}  ->  ${run.to}`)]);
@@ -260,9 +268,8 @@ function addGate(tl, gate, dur, assets, runDir) {
   const entries = gate.map((g, i) => ({ attempt: g.attempt ?? i + 1, verdict: g.verdict, oneLiner: g.oneLiner || g.reason || '', credits: r1(g.credits) }));
   const lastEv = [...gate].reverse().find((g) => g.evidence)?.evidence;
   const img = extractShot(lastEv, 'last', assets, 'gate.jpg');
-  let report = null;
-  if (!img && existsSync(path.join(runDir, 'report.html'))) { copyFileSync(path.join(runDir, 'report.html'), path.join(assets, 'report.html')); report = 'report.html'; }
-  tl.scene('gate', dur, { entries, img, report });
+  // No report.html fallback: the gate entries may describe a different run's report.
+  tl.scene('gate', dur, { entries, img, report: null });
   tl.line(t0 + 0.2, []);
   tl.line(t0 + 0.4, [S('prompt', '# '), S('dim', 'Claude Code Stop hook: scripts/hooks/kane-stop-gate.mjs')], 0.8);
   entries.slice(-4).forEach((g, i) => {

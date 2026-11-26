@@ -19,7 +19,7 @@ export const PLANTED = {
 
 function runGate(reportFile) {
   const state = mkdtempSync(path.join(tmpdir(), 'gate-state-'));
-  const r = spawnSync('node', [GATE], { input: '{}', encoding: 'utf8', env: { ...process.env, KANE_GATE_REPORT: reportFile, KANE_GATE_STATE: state } });
+  const r = spawnSync('node', [GATE], { input: '{}', encoding: 'utf8', env: { ...process.env, HOPPROOF_GATE: '1', KANE_GATE_REPORT: reportFile, KANE_GATE_STATE: state } });
   let entry = {};
   try { entry = JSON.parse(readFileSync(path.join(state, 'gate.ndjson'), 'utf8').trim().split('\n').at(-1)); } catch { /* no entry */ }
   return { exit: r.status, stderr: r.stderr.trim(), entry };

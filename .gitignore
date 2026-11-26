@@ -34,3 +34,8 @@ runs/
 
 # demo video build output
 video/out/
+.claude/settings.local.json
+.testmuai/*
+!.testmuai/tests/
+.testmuai/tests/*
+!.testmuai/tests/*_test.md

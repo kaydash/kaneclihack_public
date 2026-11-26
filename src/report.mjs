@@ -1,16 +1,33 @@
 // Render a race (race.json) as a markdown certificate and a static HTML page.
+import { observedLanding, sameTitle } from './race.mjs';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const link = (url, text) => (url ? `[${text}](${url})` : text);
 // Drift: the click worked but opened something other than the agent expected. Unknown expectation is not drift.
 const isDrift = (h) => Boolean(h.expect) && String(h.expect).toLowerCase() !== String(h.landed).toLowerCase();
 
-export function toMarkdown(race, cert) {
+
+/** Re-derive landings and "reached" from Kane's recorded state; the stored claim is not trusted. */
+export function asObserved(race) {
+  let mismatches = 0;
+  const hops = race.hops.map((h) => {
+    const seen = h.kane?.finalState ? observedLanding(h.kane.finalState, h.on) : null;
+    if (!seen) return h;
+    if (!sameTitle(seen.title, h.landed)) mismatches += 1;
+    return { ...h, landed: seen.title };
+  });
+  const last = hops.at(-1);
+  return { ...race, hops, reached: last ? sameTitle(last.landed, race.to) : false, mismatches };
+}
+
+export function toMarkdown(raw, cert) {
+  const race = asObserved(raw);
   const lines = [
     `# ${race.from} -> ${race.to}`,
     '',
     `Result: **${race.reached ? 'REACHED' : 'NOT REACHED'}** in ${race.hops.length} hops. Kane refuted ${race.refuted.length} hallucinated link(s).`,
     `Kane credits: ${race.credits}. Planner cost: $${race.plannerUsd}.`,
   ];
+  if (race.mismatches) lines.push(`**Warning:** ${race.mismatches} hop(s) in this run were recorded differently from what Kane observed (recorded by an older version). Landings below are Kane's observations.`);
   if (cert) lines.push(`Route certificate: ${cert.proven ? '**PROVEN** (authored green, then replayed green with no LLM and no heal)' : '**NOT PROVEN**'}${cert.testFile ? ` - \`${cert.testFile}\`` : ''}`);
   lines.push('', '## Path walked by Kane', '', '| # | On page | Agent clicked | Agent expected | Landed on | Kane run |', '|---|---|---|---|---|---|');
   race.hops.forEach((h, i) => lines.push(`| ${i + 1} | ${h.on} | "${h.anchor}" | ${String(h.expect || '-').replace(/\|/g, '/').replace(/\n/g, ' ')} | ${h.landed}${isDrift(h) ? ' **(drift)**' : ''} | ${link(h.kane.testUrl, `${h.kane.durationS ?? '?'}s`)} |`));
@@ -23,7 +40,8 @@ export function toMarkdown(race, cert) {
   return `${lines.join('\n')}\n`;
 }
 
-export function toHtml(race, cert) {
+export function toHtml(raw, cert) {
+  const race = asObserved(raw);
   const hops = race.hops.map((h, i) => `<li class="hop"><span class="n">${i + 1}</span> <b>${esc(h.on)}</b> &rarr; clicked <q>${esc(h.anchor)}</q>, expected <i>${esc(h.expect || '-')}</i> &rarr; ${isDrift(h) ? '<span class="drift">drift</span> ' : ''}landed on <b>${esc(h.landed)}</b>${h.kane.testUrl ? ` <a href="${esc(h.kane.testUrl)}">Kane run</a>` : ''}</li>`).join('\n');
   const refs = race.refuted.map((r) => `<li class="refuted"><b>${esc(r.on)}</b>: agent claimed <q>${esc(r.anchor)}</q>. Kane: ${esc(r.reason)}${r.testUrl ? ` <a href="${esc(r.testUrl)}">run</a>` : ''}</li>`).join('\n');
   const drifts = race.hops.filter(isDrift).length;

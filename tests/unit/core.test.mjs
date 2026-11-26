@@ -149,3 +149,40 @@ test('a Kane pass with no observable landing does not advance the race', async (
   assert.deepEqual(r.path, ['A']);
   assert.equal(r.infra, 3);
 });
+
+test('classify: Kane blaming itself is inconclusive, a failed run_end is required for refuted', () => {
+  assert.equal(classify(1, { status: 'failed', verdict: { family: 'automation_bug', category: 'agent_misstep', confirmed: false } }), 'inconclusive');
+  assert.equal(classify(1, null), 'infra', 'exit 1 without run_end (e.g. wrapper failed) is not evidence');
+  assert.equal(classify(1, { status: 'failed' }), 'refuted');
+  assert.equal(classify(1, { status: 'failed', verdict: { family: 'automation_bug', category: 'test_data_issue' } }), 'refuted', 'expected link absent = hallucination');
+});
+
+test('inconclusive hop is retried once and never reaches the planner as a refutation', async () => {
+  const runDir = mkdtempSync(path.join(tmpdir(), 'hop-'));
+  const results = [
+    { verdict: 'inconclusive', oneLiner: 'Kane clicked a look-alike link', credits: 5, finalState: {} },
+    { verdict: 'passed', credits: 5, finalState: { landed_url: 'https://en.wikipedia.org/wiki/B' } },
+  ];
+  const seen = [];
+  const deps = { plan: async (s) => { seen.push(s.refuted.length); return { anchor: 'B', expect: 'B', why: '', route: [] }; }, kane: async () => results.shift() };
+  const r = await race({ from: 'A', to: 'B', runDir, deps });
+  assert.equal(r.reached, true);
+  assert.equal(r.refuted.length, 0);
+  assert.deepEqual(seen, [0]);
+  assert.equal(r.credits, 10);
+});
+
+test('a landing equal to the current page is not progress', async () => {
+  const { observedLanding } = await import('../../src/race.mjs');
+  const fs = { start_url: 'https://en.wikipedia.org/wiki/A', url: 'https://en.wikipedia.org/wiki/B' };
+  assert.equal(observedLanding(fs, 'A').title, 'B');
+  assert.equal(observedLanding({ url: 'https://en.wikipedia.org/wiki/A' }, 'A'), null);
+});
+
+test('report re-derives landings from Kane state and warns on mismatch', () => {
+  const raw = { ...SAMPLE, hops: [SAMPLE.hops[0], { ...SAMPLE.hops[1], kane: { durationS: 31, finalState: { url: 'https://en.wikipedia.org/wiki/Elsewhere' } } }] };
+  const md = toMarkdown(raw, null);
+  assert.match(md, /NOT REACHED/);
+  assert.match(md, /Warning:\*\* 1 hop/);
+  assert.match(md, /Elsewhere/);
+});

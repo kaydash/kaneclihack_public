@@ -36,9 +36,13 @@ export function evidencePath(stderr) {
  */
 export function classify(code, runEnd) {
   if (code === 0 && runEnd?.status === 'passed') return 'passed';
-  if (code === 1) return 'refuted';
   if (code === 3) return 'timeout';
-  return 'infra';
+  if (code !== 1 || runEnd?.status !== 'failed') return 'infra';
+  // Kane triages its own failures. "agent_misstep" = Kane itself clicked the wrong thing: not evidence
+  // against the plan. "test_data_issue" (the expected link is absent) IS the evidence we want.
+  const cat = String(runEnd.verdict?.category || '');
+  if (cat === 'agent_misstep' || cat.endsWith('/agent_misstep')) return 'inconclusive';
+  return 'refuted';
 }
 
 /** Run one Kane objective. Resolves with a normalized result; never rejects on Kane failure. */
@@ -57,6 +61,7 @@ export function runKane(objective, { timeoutS = 240, maxSteps = 14, env = {}, on
       for (const l of lines) { try { onEvent?.(JSON.parse(l)); } catch { /* noise */ } }
     });
     child.stderr.on('data', (d) => { err += d; });
+    child.on('error', (e) => resolve(normalize(objective, null, out, `${err}\nspawn failed: ${e.message}`)));
     child.on('close', (code) => resolve(normalize(objective, code, out, err)));
   });
 }
@@ -79,6 +84,7 @@ export function normalize(objective, code, stdout, stderr) {
     sessionDir: hostPath(runEnd?.session_dir ?? null),
     evidence: evidencePath(stderr),
     stderrTail: (stderr || '').split('\n').filter(Boolean).slice(-4).join('\n'),
+    kaneVerdict: runEnd?.verdict ?? null,
     runEnd,
   };
 }

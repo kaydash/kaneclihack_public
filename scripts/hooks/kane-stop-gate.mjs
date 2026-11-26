@@ -48,6 +48,8 @@ async function serve(html) {
 }
 
 async function main() {
+  // Opt-in, so cloning the repo never spends a judge's Kane credits: touch .kane-loop/enabled or set HOPPROOF_GATE=1.
+  if (process.env.HOPPROOF_GATE !== '1' && !existsSync(path.join(STATE, 'enabled'))) return 0;
   const h = hashOf(REPORT);
   if (read('last-green', '') === h) return 0;
   const unlock = lock();
@@ -61,7 +63,6 @@ async function gate(h) {
     process.stdout.write(JSON.stringify({ systemMessage: `kane gate: ${attempts} failed attempts on this report version, escalating to a human` }));
     return 0;
   }
-  write(`attempts-${h}`, attempts + 1);
   const { toHtml } = await import(`${pathToFileURL(REPORT).href}?v=${h}`);
   const { runKane } = await import(pathToFileURL(path.join(ROOT, 'src/kane.mjs')).href);
   const race = JSON.parse(readFileSync(path.join(ROOT, 'tests/fixtures/race.json'), 'utf8'));
@@ -71,9 +72,11 @@ async function gate(h) {
   log({ hash: h, attempt: attempts + 1, verdict: k.verdict, oneLiner: k.oneLiner, reason: k.reason, testUrl: k.testUrl, credits: k.credits });
   if (k.verdict === 'passed') { write('last-green', h); return 0; }
   if (k.verdict !== 'refuted') {
+    // Infrastructure, timeout or Kane's own misstep: not a code defect, so it does not count as an attempt.
     process.stdout.write(JSON.stringify({ systemMessage: `kane gate: infrastructure problem (${k.reason || k.stderrTail}). Not a code defect; do not change code for this.` }));
     return 0;
   }
+  write(`attempts-${h}`, attempts + 1);
   process.stderr.write([
     `Kane CLI checked the rendered report in a real browser and it FAILED (attempt ${attempts + 1}/${MAX_ATTEMPTS}).`,
     `Kane: ${k.oneLiner || ''}`,

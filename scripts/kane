@@ -4,13 +4,17 @@
 set -e
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 IMAGE=${KANE_IMAGE:-localhost/kane-runner:0.10.9}
-glibc_ok() { v=$(ldd --version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+$' || echo 0); [ "$(printf '%s\n2.30\n' "$v" | sort -V | head -1)" = "2.30" ]; }
+glibc_ok() { [ "$(uname -s)" = Linux ] || return 0; command -v ldd >/dev/null 2>&1 || return 0; v=$(ldd --version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+$' || echo 0); [ "$(printf '%s\n2.30\n' "$v" | sort -V | head -1)" = "2.30" ]; }
 mode=${KANE_MODE:-auto}
 if [ "$mode" = auto ]; then
   if command -v kane-cli >/dev/null 2>&1 && glibc_ok; then mode=native; else mode=container; fi
 fi
 if [ "$mode" = native ]; then exec kane-cli "$@"; fi
-RT=$(command -v podman || command -v docker)
+RT=$(command -v podman || command -v docker || true)
+if [ -z "$RT" ]; then
+  echo "kane: this host needs the container fallback (glibc < 2.30) but neither podman nor docker is installed" >&2
+  exit 2   # same meaning as kane-cli exit 2: did not start, not a test failure
+fi
 if ! "$RT" image exists "$IMAGE" 2>/dev/null && [ -z "$("$RT" images -q "$IMAGE" 2>/dev/null)" ]; then
   echo "kane: building $IMAGE (first run only)" >&2
   "$RT" build -q -t "$IMAGE" "$ROOT/docker/kane-runner" >&2

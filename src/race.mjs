@@ -20,8 +20,8 @@ export function titleFromUrl(u) {
  * (seen: landed_url, url, page_heading, landed), so take any Wikipedia article URL it stored;
  * the URL is authoritative, a stored heading is used only when no URL exists. null = unknown.
  */
-export function observedLanding(finalState = {}) {
-  const vals = Object.entries(finalState || {}).filter(([, v]) => typeof v === 'string');
+export function observedLanding(finalState = {}, notTitle = null) {
+  const vals = Object.entries(finalState || {}).filter(([, v]) => typeof v === 'string' && !(notTitle && (sameTitle(titleFromUrl(v), notTitle) || sameTitle(v, notTitle))));
   const byKey = (re) => vals.filter(([k]) => re.test(k)).map(([, v]) => v);
   const urls = [...byKey(/^landed_url$/), ...byKey(/url/i), ...vals.map(([, v]) => v)].filter((v) => /wikipedia\.org\/wiki\//.test(v));
   if (urls.length) return { url: urls[0].split('#')[0], title: titleFromUrl(urls[0]) };
@@ -54,10 +54,17 @@ async function step(st, deps, log) {
   st.plannerUsd += plan.costUsd || 0;
   log('plan', { on: st.current, anchor: plan.anchor, expect: plan.expect, why: plan.why, route: plan.route });
   deps.ui?.plan(plan, st);
-  const kane = await deps.kane(hopObjective(st.url, plan.anchor));
+  let kane = await deps.kane(hopObjective(st.url, plan.anchor));
   st.credits += kane.credits || 0;
+  if (kane.verdict === 'inconclusive') {
+    // Kane says the miss was its own (e.g. clicked a look-alike link). Retry once; never charge the planner.
+    log('hop_inconclusive', { on: st.current, anchor: plan.anchor, expect: plan.expect, kane: slim(kane) });
+    kane = await deps.kane(hopObjective(st.url, plan.anchor));
+    st.credits += kane.credits || 0;
+  }
   const base = { on: st.current, anchor: plan.anchor, expect: plan.expect, kane: slim(kane) };
-  const seen = kane.verdict === 'passed' ? observedLanding(kane.finalState) : null;
+  const obs = kane.verdict === 'passed' ? observedLanding(kane.finalState, st.current) : null;
+  const seen = obs && !sameTitle(obs.title, st.current) ? obs : null; // still on the same page = no progress
   if (kane.verdict === 'passed' && !seen) {
     // Kane passed but did not report where it ended up. Never substitute the agent's guess.
     st.infra += 1;
@@ -78,7 +85,7 @@ async function step(st, deps, log) {
   return log('hop_infra', base);
 }
 
-export const slim = (k) => ({ verdict: k.verdict, exitCode: k.exitCode, oneLiner: k.oneLiner, reason: k.reason, resultCode: k.resultCode, durationS: k.durationS, credits: k.credits, testUrl: k.testUrl, evidence: k.evidence, finalState: k.finalState });
+export const slim = (k) => ({ verdict: k.verdict, exitCode: k.exitCode, oneLiner: k.oneLiner, reason: k.reason, resultCode: k.resultCode, durationS: k.durationS, credits: k.credits, testUrl: k.testUrl, evidence: k.evidence, finalState: k.finalState, kaneVerdict: k.kaneVerdict ?? null });
 
 /** Rebuild loop state from a saved race.json so a stopped race can continue where it ended. */
 export function resumeState(saved) {

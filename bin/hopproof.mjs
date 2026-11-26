@@ -8,8 +8,8 @@ import { toMarkdown, toHtml } from '../src/report.mjs';
 import { ui, replayEvents } from '../src/ui.mjs';
 
 const USAGE = `usage:
-  hopproof race "<from article>" "<to article>" [--max-hops 8] [--certify] [--out runs]
-  hopproof continue <runDir> [--max-hops 10] [--certify]   resume a race that stopped early
+  hopproof race "<from article>" "<to article>" [--max-hops 10] [--certify] [--out runs]
+  hopproof continue <runDir> [--max-hops 10] [--certify]   resume a stopped race for up to N more hops
   hopproof certify <runDir>        re-walk the route as one Kane test, then replay it with no LLM
   hopproof audit <runDir>          re-derive the path from Kane's own recorded state and flag disagreements
   hopproof replay <runDir>         replay a recorded race in the terminal (no accounts, no credits)
@@ -50,12 +50,12 @@ function cmdAudit(runDir) {
   const r = load(runDir);
   let bad = 0;
   r.hops.forEach((h, i) => {
-    const seen = observedLanding(h.kane.finalState);
+    const seen = observedLanding(h.kane.finalState, h.on);
     const ok = seen && sameTitle(seen.title, h.landed);
     if (!ok) bad += 1;
     console.log(`${ok ? 'ok      ' : 'MISMATCH'} hop ${i + 1}: clicked "${h.anchor}" recorded ${h.landed} | Kane observed ${seen ? seen.title : 'nothing'}`);
   });
-  const end = r.hops.length ? observedLanding(r.hops.at(-1).kane.finalState) : null;
+  const end = r.hops.length ? observedLanding(r.hops.at(-1).kane.finalState, r.hops.at(-1).on) : null;
   const reached = Boolean(end && sameTitle(end.title, r.to));
   console.log(`recorded reached=${r.reached}  Kane-observed reached=${reached}  mismatched hops=${bad}`);
   return bad || reached !== r.reached ? 1 : 0;
@@ -64,12 +64,13 @@ function cmdAudit(runDir) {
 async function cmdContinue(args) {
   const certifyToo = args.includes('--certify');
   const rest = args.filter((a) => a !== '--certify');
-  const maxHops = Number(flag(rest, '--max-hops', 10));
+  const more = Number(flag(rest, '--max-hops', 10));
   const runDir = rest[0];
   if (!runDir) throw new Error(USAGE);
   const saved = load(runDir);
+  const maxHops = saved.hops.length + more; // --max-hops here means "this many more hops"
   ui.start(saved.from, saved.to, runDir);
-  const r = await race({ from: saved.from, to: saved.to, runDir, maxHops, resume: saved, deps: { ui } });
+  const r = await race({ from: saved.from, to: saved.to, runDir, maxHops, maxRefuted: saved.refuted.length + 8, resume: saved, deps: { ui } });
   ui.end(r);
   const cert = certifyToo && r.reached ? await runCertify(runDir, r) : null;
   writeReports(runDir, r, cert);
