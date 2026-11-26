@@ -9,11 +9,19 @@
 import { createServer } from 'node:http';
 import { execSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const FFMPEG = process.env.FFMPEG || (existsSync('ffmpeg') ? 'ffmpeg' : 'ffmpeg');
+/** ffmpeg: $FFMPEG, then PATH, then ~/.local/bin/ffmpeg. */
+function findFfmpeg() {
+  if (process.env.FFMPEG) return process.env.FFMPEG;
+  try { return execSync('command -v ffmpeg', { encoding: 'utf8', shell: '/bin/sh', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { /* not on PATH */ }
+  const local = path.join(os.homedir(), '.local', 'bin', 'ffmpeg');
+  return existsSync(local) ? local : 'ffmpeg';
+}
+const FFMPEG = findFfmpeg();
 const flag = (args, name, dflt) => { const i = args.indexOf(name); return i >= 0 && args[i + 1] ? args[i + 1] : dflt; };
 
 async function loadPlaywright() {

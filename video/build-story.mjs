@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // Turn a hopproof run dir into a timed scene list (story.json) for video/player.html.
-// Usage: node video/build-story.mjs <runDir> [--gate .kane-loop/gate.ndjson] [--out video/out/story.json] [--honesty <oldRunDir>]
+// Usage: node video/build-story.mjs <runDir> [--gate .kane-loop/gate.ndjson] [--out video/out/story.json]
+//          [--selftest docs/kane-runs/gate-selftest.ndjson] [--honesty <oldRunDir>] [--no-cert]
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, copyFileSync, writeFileSync, statSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 
 const TARGET_TOTAL = 190; // seconds; outro ends ~3:10, numbers card ends before 3:00
-const FIXED = { title: 8, problem: 14, raceEnd: 8, certify: 24, gate: 20, honesty: 15, numbers: 20, outro: 15 };
-const HOP = { passMin: 6, passMax: 18, failMin: 13, failMax: 20, infra: 6, unobserved: 8 };
+const FIXED = { title: 8, problem: 14, raceEnd: 8, certify: 24, gate: 20, honesty: 12, numbers: 20, outro: 15 };
+const HOP = { passMin: 6, passMax: 18, failMin: 13, failMax: 20, infra: 6, unobserved: 8, echo: 10 };
 
 const flag = (args, name, dflt) => { const i = args.indexOf(name); return i >= 0 && args[i + 1] ? args[i + 1] : dflt; };
 const readJson = (f) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null);
@@ -106,6 +107,12 @@ export function readRun(runDir) {
       retry = null;
     }
   }
+  // Same link text that Kane refuted on one page, passing on another: worth a longer beat.
+  for (const [i, st] of steps.entries()) {
+    if (st.res.type !== 'hop_passed') continue;
+    const prior = steps.slice(0, i).find((p) => p.res.type === 'hop_refuted' && normT(p.plan.anchor) === normT(st.plan.anchor) && normT(p.plan.on) !== normT(st.plan.on));
+    if (prior) st.echo = { failedOn: prior.plan.on };
+  }
   const endEv = events.findLast((e) => e.type === 'race_end'); // a continued race logs several; the last is final
   const passed = steps.filter((s) => s.res.type === 'hop_passed');
   const mismatches = passed.filter((s) => s.res.mismatch).length;
@@ -127,11 +134,13 @@ export function readRun(runDir) {
 
 /** Seconds per hop step: refuted hops stay long, passing hops share what's left. */
 export function hopDurations(steps, budget) {
-  const kinds = steps.map((s) => s.res.type);
+  const kinds = steps.map((s) => (s.echo ? 'echo' : s.res.type));
+  const nEcho = kinds.filter((k) => k === 'echo').length;
+  budget -= nEcho * HOP.echo;
   const nPass = kinds.filter((k) => k === 'hop_passed').length;
   const nFail = kinds.filter((k) => k === 'hop_refuted').length;
   const nUnobs = kinds.filter((k) => k === 'hop_unobserved').length;
-  const nInfra = kinds.length - nPass - nFail - nUnobs;
+  const nInfra = kinds.length - nPass - nFail - nUnobs - nEcho;
   budget -= nUnobs * HOP.unobserved;
   let fail = HOP.failMax;
   let rest = budget - nInfra * HOP.infra - nFail * fail;
@@ -145,7 +154,7 @@ export function hopDurations(steps, budget) {
     rest = budget - nInfra * HOP.infra - nPass * pass;
     if (nFail) fail = clamp(rest / nFail, HOP.failMin, 28);
   }
-  return kinds.map((k) => r1(k === 'hop_passed' ? pass : k === 'hop_refuted' ? fail : k === 'hop_unobserved' ? HOP.unobserved : HOP.infra));
+  return kinds.map((k) => r1(k === 'hop_passed' ? pass : k === 'hop_refuted' ? fail : k === 'hop_unobserved' ? HOP.unobserved : k === 'echo' ? HOP.echo : HOP.infra));
 }
 
 // ---------- terminal lines (mirror src/ui.mjs) ----------
@@ -218,6 +227,7 @@ function addHop(tl, step, idx, dur, ctx, assets) {
     tl.caption(t0 + walkEnd, t0 + dur, msg, 'warn');
   }
   else if (res.mismatch) tl.caption(t0 + walkEnd, t0 + dur, `Kane clicked it, but the page it reached is ${res.landed}, not ${res.claimed}.`, 'warn');
+  else if (step.echo) tl.caption(t0 + walkEnd, t0 + dur, `Same words, different page: "${plan.anchor}" failed on ${step.echo.failedOn} but exists here. Only Kane can tell.`, 'ok');
   else tl.caption(t0 + walkEnd, t0 + dur, `PASS. The link is real: Kane landed on ${res.landed}.`, 'ok');
   ctx.afterFail = fail;
   if (res.type === 'hop_passed') ctx.current = res.landed;
@@ -271,22 +281,30 @@ function addCertify(tl, run, dur, assets) {
   tl.caption(t0 + 16, t0 + dur, c.proven ? 'Green twice: the route is PROVEN.' : failMsg, c.proven ? 'ok' : 'alert');
 }
 
-function addGate(tl, gate, dur, assets, runDir) {
+/** Build-loop scene: the planted-bug self-test (if any) first, then the real Stop-hook history. */
+function addGate(tl, gate, selftest, dur) {
   const t0 = tl.t;
-  const entries = gate.map((g, i) => ({ attempt: g.attempt ?? i + 1, verdict: g.verdict, oneLiner: g.oneLiner || g.reason || '', credits: r1(g.credits) }));
-  const lastEv = [...gate].reverse().find((g) => g.evidence)?.evidence;
-  const img = extractShot(lastEv, 'last', assets, 'gate.jpg');
-  // No report.html fallback: the gate entries may describe a different run's report.
-  tl.scene('gate', dur, { entries, img, report: null });
+  const mutant = selftest.findLast((g) => g.kind === 'mutant');
+  const real = selftest.findLast((g) => g.kind === 'real');
+  const passes = gate.filter((g) => g.verdict === 'passed').length;
+  const tests = [mutant, real].filter(Boolean).map((g) => ({ kind: g.kind, planted: g.planted, verdict: g.verdict, kane: g.kane || g.reason || '', exit: g.gateExit }));
+  tl.scene('gate', dur, { tests, runs: gate.length, passes, marks: [2.5, 6.5, 10.5] });
   tl.line(t0 + 0.2, []);
   tl.line(t0 + 0.4, [S('prompt', '# '), S('dim', 'Claude Code Stop hook: scripts/hooks/kane-stop-gate.mjs')], 0.8);
-  entries.slice(-4).forEach((g, i) => {
-    const ok = g.verdict === 'passed';
-    tl.line(t0 + 2.5 + i * 1.6, [S('kane', '[gate]'), S('', ` attempt ${g.attempt}  `), S(ok ? 'green' : 'red', ok ? 'PASS' : 'FAIL'), S('', `  ${g.oneLiner}  `), S('dim', `${g.credits} cr`)], 0.5);
-  });
-  const lastOk = entries.at(-1)?.verdict === 'passed';
-  tl.line(t0 + 3 + Math.min(entries.length, 4) * 1.6, [S('kane', '[gate]'), S('', ' '), lastOk ? S('green', 'report verified by Kane: agent may stop') : S('red', 'report not verified: agent must keep working')], 0.5);
-  tl.caption(t0, t0 + dur, 'We built this with Claude Code. A Stop hook ran Kane on our own report page before the agent was allowed to say "done".', lastOk ? 'ok' : '');
+  const vd = (g) => (g.verdict === 'passed' ? S('green', 'PASS') : S('red', 'FAIL'));
+  const ex = (g) => (g.exit === 0 ? S('green', 'exit 0: agent may stop') : S('red', `exit ${g.exit}: agent may not stop`));
+  const tm = tests.find((g) => g.kind === 'mutant');
+  const tr = tests.find((g) => g.kind === 'real');
+  if (tm) {
+    tl.line(t0 + 2.5, [S('kane', '[gate]'), S('', ' self-test, planted bug: '), S('yellow', tm.planted || 'mutated renderer')], 0.6);
+    tl.line(t0 + 4.2, [S('kane', '[gate]'), S('', ' '), vd(tm), S('', `  ${tm.kane}  `), ex(tm)], 0.8);
+  }
+  if (tr) tl.line(t0 + 6.5, [S('kane', '[gate]'), S('', ' real renderer: '), vd(tr), S('', '  '), ex(tr)], 0.5);
+  if (gate.length) tl.line(t0 + 10.5, [S('kane', '[gate]'), S('', ` ${gate.length} Stop-hook runs while we built this: ${passes} PASS, ${gate.length - passes} FAIL`)], 0.5);
+  if (tm && tm.verdict !== 'passed') {
+    tl.caption(t0, t0 + 4.2, 'We built this with Claude Code. A Stop hook runs Kane on our own report page before the agent may say "done".');
+    tl.caption(t0 + 4.2, t0 + dur, 'To test the hook, we planted a bug in our report. Kane caught it, and the hook blocked the agent from stopping.', 'alert');
+  } else tl.caption(t0, t0 + dur, 'We built this with Claude Code. A Stop hook ran Kane on our own report page before the agent was allowed to say "done".', 'ok');
 }
 
 /** Load the "honesty beat" run: only usable when its certificate exists and failed. */
@@ -331,13 +349,15 @@ function spreadSlack(slack, hasCert, hasGate) {
   for (const [k, cap] of order) { const add = Math.min(cap, Math.max(0, slack)); D[k] += add; slack -= add; }
 }
 
-export function buildStory({ runDir, gateFile, assets, honestyDir = null }) {
+export function buildStory({ runDir, gateFile, assets, honestyDir = null, selftestFile = null, noCert = false }) {
   const honesty = readHonesty(honestyDir);
   const run = readRun(runDir);
   if (!run.from || !run.to) throw new Error(`no race_start in ${runDir}/events.ndjson`);
+  if (noCert) run.cert = null;
   const gate = readNdjson(gateFile);
+  const selftest = readNdjson(selftestFile);
   const hasCert = Boolean(run.cert);
-  const hasGate = gate.length > 0;
+  const hasGate = gate.length > 0 || selftest.length > 0;
   const fixed = FIXED.title + FIXED.problem + FIXED.raceEnd + (hasCert ? FIXED.certify : 0) + (hasGate ? FIXED.gate : 0) + (honesty ? FIXED.honesty : 0) + FIXED.numbers + FIXED.outro;
   const budget = Math.max(TARGET_TOTAL - fixed, run.steps.length * HOP.passMin);
   const durs = hopDurations(run.steps, budget);
@@ -348,7 +368,7 @@ export function buildStory({ runDir, gateFile, assets, honestyDir = null }) {
   run.steps.forEach((s, i) => addHop(tl, s, i, durs[i], ctx, assets));
   addRaceEnd(tl, run);
   if (hasCert) addCertify(tl, run, D.certify, assets);
-  if (hasGate) addGate(tl, gate, D.gate, assets, runDir);
+  if (hasGate) addGate(tl, gate, selftest, D.gate);
   if (honesty) addHonesty(tl, honesty, D.honesty, assets);
   const gateCredits = r1(gate.reduce((a, g) => a + (g.credits || 0), 0));
   const certCredits = r1((run.cert?.author?.credits || 0) + (run.cert?.replay?.credits || 0));
@@ -368,7 +388,7 @@ function main(argv) {
   rmSync(assets, { recursive: true, force: true });
   mkdirSync(assets, { recursive: true });
   const honestyDir = flag(args, '--honesty', null);
-  const story = buildStory({ runDir, gateFile: flag(args, '--gate', '.kane-loop/gate.ndjson'), assets, honestyDir });
+  const story = buildStory({ runDir, gateFile: flag(args, '--gate', '.kane-loop/gate.ndjson'), assets, honestyDir, selftestFile: flag(args, '--selftest', 'docs/kane-runs/gate-selftest.ndjson'), noCert: args.includes('--no-cert') });
   if (honestyDir && !story.scenes.some((x) => x.kind === 'honesty')) console.log(`  honesty scene skipped: ${honestyDir} has no failed certificate.json or no mismatched hop`);
   story.meta.assets = path.relative(path.resolve('video'), assets).split(path.sep).join('/');
   writeFileSync(out, `${JSON.stringify(story, null, 2)}\n`);

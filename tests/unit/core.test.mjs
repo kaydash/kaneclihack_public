@@ -95,10 +95,11 @@ test('race stops after 3 infra failures instead of looping', async () => {
 
 const SAMPLE = { from: 'A', to: 'C', reached: true, path: ['A', 'B', 'C'], credits: 40, plannerUsd: 0.02, hops: [{ on: 'A', anchor: 'B', landed: 'B', kane: { durationS: 30 } }, { on: 'B', anchor: 'C', landed: 'C', kane: { durationS: 31, testUrl: 'https://t/1' } }], refuted: [{ on: 'A', anchor: 'Gh<o>st', reason: 'not present', resultCode: 750 }] };
 
-test('certify objective walks every hop in order and asserts the target', () => {
-  const o = routeObjective(SAMPLE);
-  assert.match(o, /1\) .*"B" .*\/wiki\/B; 2\) .*"C" .*\/wiki\/C/);
-  assert.match(o, /Finally verify the current page URL ends with \/wiki\/C\./);
+test('certify objective clicks the real hrefs in order and only stores the final URL', () => {
+  const o = routeObjective(SAMPLE, (h) => (h.anchor === 'B' ? '/wiki/B_redirect' : null));
+  assert.match(o, /1\) .*href is \/wiki\/B_redirect .*"B"\); 2\) .*href is \/wiki\/C /);
+  assert.match(o, /store the current page URL as 'final_url'/);
+  assert.doesNotMatch(o, /verify/);
   assert.equal(testName(SAMPLE), 'route-a-to-c');
 });
 

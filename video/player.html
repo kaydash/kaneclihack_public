@@ -86,6 +86,10 @@
   .proven.no { border-color: var(--red); color: var(--red); }
   .thumb { margin-top: auto; height: 210px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
   .thumb img, .thumb iframe { width: 100%; height: 100%; object-fit: cover; object-position: top; border: 0; background: #fff; }
+  .grow { display: flex; gap: 20px; align-items: flex-start; }
+  .grow .k { flex: none; width: 92px; text-align: center; padding: 6px 0; border-radius: 8px; font: 800 22px var(--mono); }
+  .grow .k.ok { background: var(--green); color: #04210f; } .grow .k.no { background: var(--red); color: #2a0000; }
+  .gt { font: 700 26px/1.3 var(--sans); } .gk { margin-top: 6px; font: 500 21px/1.35 var(--sans); color: #ffd0d0; } .gx { margin-top: 6px; font: 600 21px var(--sans); }
   table.gate { width: 100%; border-collapse: collapse; font: 500 20px/1.3 var(--sans); }
   table.gate td { padding: 8px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
   table.gate td.v { font: 800 22px var(--mono); width: 92px; }
@@ -210,12 +214,20 @@ const views = {
     return { url: String(s.seenUrl).replace(/^https?:\/\//, ''), cls: 'fail', html: `${img}<div class="badge" style="background:rgba(50,40,5,.95);color:var(--yellow)">Kane's screenshot: ${esc(s.seen)}<span class="sub">our first version recorded "${esc(s.claimed)}" here, the agent's guess</span></div>` };
   },
   gate(s, lt) {
-    const rows = s.entries.slice(-4).map((g, i) => `<tr style="opacity:${lt > 2.5 + i * 1.6 ? 1 : 0.15}"><td class="a">attempt ${g.attempt}</td><td class="v" style="color:${g.verdict === 'passed' ? 'var(--green)' : 'var(--red)'}">${g.verdict === 'passed' ? 'PASS' : 'FAIL'}</td><td>${esc(g.oneLiner)}</td></tr>`).join('');
-    const thumb = s.img ? `<div class="thumb"><img src="${asset(s.img)}"></div>` : s.report ? `<div class="thumb"><iframe src="${asset(s.report)}" scrolling="no"></iframe></div>` : '';
-    const last = s.entries.at(-1);
-    const ok = last?.verdict === 'passed';
-    const verdict = lt > 3 + Math.min(s.entries.length, 4) * 1.6 ? `<div class="proven ${ok ? '' : 'no'}" style="font-size:36px;margin-top:22px;padding:6px 22px;border-width:5px">${ok ? 'DONE ALLOWED' : 'KEEP WORKING'}</div>` : '';
-    return { url: '.kane-loop/gate.ndjson', html: `<div class="card"><h2>Stop hook: Kane checks our report page</h2><p style="font-size:24px;margin-bottom:20px">Each time the coding agent tried to stop, the hook rendered report.html and had Kane verify it in a browser. FAIL means keep working.</p><table class="gate">${rows}</table>${verdict}${thumb}</div>` };
+    const [m1, m2, m3] = s.marks;
+    const row = (g, at) => {
+      const ok = g.verdict === 'passed';
+      const title = g.kind === 'mutant' ? `Planted bug: ${esc(g.planted || 'mutated renderer')}` : 'Real renderer';
+      const body = g.kind === 'mutant' ? `<div class="gk">Kane: ${esc(g.kane)}</div>` : '';
+      const exit = g.exit === 0 ? '<b style="color:var(--green)">exit 0: may stop</b>' : `<b style="color:var(--red)">exit ${g.exit}: stop blocked</b>`;
+      return `<div class="grow" style="opacity:${lt > at ? 1 : 0.12}"><span class="k ${ok ? 'ok' : 'no'}">${ok ? 'PASS' : 'FAIL'}</span><div><div class="gt">${title}</div>${body}<div class="gx">${exit}</div></div></div>`;
+    };
+    const mutant = s.tests.find((g) => g.kind === 'mutant');
+    const real = s.tests.find((g) => g.kind === 'real');
+    const rows = `${mutant ? row(mutant, m1) : ''}${real ? row(real, m2) : ''}`;
+    const caught = mutant && mutant.verdict !== 'passed' && lt > m1 + 2 ? '<div class="proven no" style="font-size:34px;margin-top:12px;padding:6px 22px;border-width:5px">BUG CAUGHT</div>' : '';
+    const hist = s.runs && lt > m3 ? `<p style="margin-top:12px;font-size:24px">${s.runs} Stop-hook runs while we built this: ${s.passes} PASS</p>` : '';
+    return { url: 'scripts/hooks/kane-stop-gate.mjs', html: `<div class="card"><h2>Stop hook: Kane checks our report page</h2><p style="font-size:24px;margin-bottom:14px">Before the coding agent may stop, the hook renders report.html and Kane verifies it in a browser.</p><div class="steps">${rows}</div>${caught}${hist}</div>` };
   },
 };
 
