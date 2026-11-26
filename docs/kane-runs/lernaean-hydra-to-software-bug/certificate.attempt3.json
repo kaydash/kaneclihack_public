@@ -1,0 +1,175 @@
+{
+  "name": "route-lernaean-hydra-to-software-bug",
+  "testFile": ".testmuai/tests/route-lernaean-hydra-to-software-bug_test.md",
+  "author": {
+    "objective": "Go to https://en.wikipedia.org/wiki/Lernaean_Hydra. Without using search or typing URLs, do these steps in order: 1) in the main article text click the link \"Greek mythology\" that leads to the \"Greek mythology\" article, then verify the current page URL ends with /wiki/Greek_mythology; 2) in the main article text click the link \"Ancient Greece\" that leads to the \"Ancient Greece\" article, then verify the current page URL ends with /wiki/Ancient_Greece; 3) in the main article text click the link \"mathematics\" that leads to the \"Ancient Greek mathematics\" article, then verify the current page URL ends with /wiki/Ancient_Greek_mathematics; 4) in the main article text click the link \"mathematics\" that leads to the \"History of mathematics\" article, then verify the current page URL ends with /wiki/History_of_mathematics; 5) in the main article text click the link \"computer science\" that leads to the \"Computer science\" article, then verify the current page URL ends with /wiki/Computer_science; 6) in the main article text click the link \"software engineering\" that leads to the \"Software engineering\" article, then verify the current page URL ends with /wiki/Software_engineering; 7) in the main article text click the link \"software testing\" that leads to the \"Software testing\" article, then verify the current page URL ends with /wiki/Software_testing; 8) in the main article text click the link \"software bugs\" that leads to the \"Software bug\" article, then verify the current page URL ends with /wiki/Software_bug. Finally verify the current page URL ends with /wiki/Software_bug.",
+    "exitCode": 1,
+    "verdict": "refuted",
+    "status": "failed",
+    "oneLiner": "The automation stopped even though it had reached the correct Ancient Greece page, because its URL check used a placeholder value.",
+    "summary": "The URL verification was set up with an unfilled placeholder rather than the actual page address.\nFix the URL-check configuration so it reads the live browser URL, then rerun the full link sequence and assess the later mathematics-link requirement separately.\nevidence: objective_contradiction: check FAILED: the current page URL ends with /wiki/Ancient_Greece — expected: /wiki/Ancient_Greece | observed: {{ancient\nevidence: objective_contradiction: url: https://en.wikipedia.org/wiki/Ancient_Greece",
+    "reason": "The article has no link to Ancient Greek mathematics; only Greek mathematics points to a different URL.",
+    "resultCode": 750,
+    "finalState": {},
+    "durationS": 276.3,
+    "credits": 30.108534499999998,
+    "testUrl": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BY034P6PGA8W6FKRXJ0PMP/dashboard/share/US_XZTH4SORRT9QR5BK3MFVUW959GSU416RLY8UUQP22BHJNGH7MNJBK41KYP9ZT9UJ?type=summary&agentView=true&fqdn=summary-page",
+    "sessionDir": "~/.testmuai/kaneai/sessions/1b434326-5d09-4555-9611-e7cd524e1f69",
+    "evidence": "~/.testmuai/kaneai/sessions/1b434326-5d09-4555-9611-e7cd524e1f69/evidence/4cba4b3c-cdd5-4bc7-aa4d-6f02b38e37f2.evidence",
+    "stderrTail": "Skill update available: not installed → 0.1.4 — run `kane-cli install skill`\nRunning on: Desktop · Chrome\nevidence: 1 status_disagrees advisory(ies) — self-explained by triaged failure record(s)\nevidence: view locally with `kane-cli evidence serve ~/.testmuai/kaneai/sessions/1b434326-5d09-4555-9611-e7cd524e1f69/evidence/4cba4b3c-cdd5-4bc7-aa4d-6f02b38e37f2.evidence`",
+    "kaneVerdict": {
+      "confirmed": false,
+      "status": "broken",
+      "family": "automation_bug",
+      "category": "config_issue",
+      "category_proposal": "",
+      "severity": "major",
+      "root_cause": "The URL verification was set up with an unfilled placeholder rather than the actual page address.",
+      "agent_fault_assessment": "The agent correctly clicked the Ancient Greece link and reached the required URL before the terminal assertion. The run failed because its URL-check assertion read an unresolved placeholder instead of the browser URL; this was not caused by the agent's actions. The later claim about a missing Ancient Greek mathematics link was never reached or verified in the supplied run evidence.",
+      "bug_title": "URL assertion reads unresolved placeholder",
+      "signals": [
+        {
+          "excerpt": "check FAILED: the current page URL ends with /wiki/Ancient_Greece — expected: /wiki/Ancient_Greece | observed: {{ancient_greece_url_check}}",
+          "kind": "objective_contradiction",
+          "step": "0-10"
+        },
+        {
+          "excerpt": "url: https://en.wikipedia.org/wiki/Ancient_Greece",
+          "kind": "objective_contradiction",
+          "step": "0-10"
+        }
+      ],
+      "confidence": 0.99,
+      "suggestion": "Fix the URL-check configuration so it reads the live browser URL, then rerun the full link sequence and assess the later mathematics-link requirement separately.",
+      "one_liner": "The automation stopped even though it had reached the correct Ancient Greece page, because its URL check used a placeholder value.",
+      "relevant_steps": [
+        7,
+        8,
+        9,
+        10
+      ],
+      "culprit_step": "0-11",
+      "credits_consumed": 4.127,
+      "known_bug_id": "",
+      "category_name": "",
+      "mode": "terminal"
+    },
+    "runEnd": {
+      "type": "run_end",
+      "status": "failed",
+      "summary": "The URL verification was set up with an unfilled placeholder rather than the actual page address.\nFix the URL-check configuration so it reads the live browser URL, then rerun the full link sequence and assess the later mathematics-link requirement separately.\nevidence: objective_contradiction: check FAILED: the current page URL ends with /wiki/Ancient_Greece — expected: /wiki/Ancient_Greece | observed: {{ancient\nevidence: objective_contradiction: url: https://en.wikipedia.org/wiki/Ancient_Greece",
+      "one_liner": "The automation stopped even though it had reached the correct Ancient Greece page, because its URL check used a placeholder value.",
+      "final_state": {},
+      "reason": "The article has no link to Ancient Greek mathematics; only Greek mathematics points to a different URL.",
+      "duration": 276.3,
+      "bifurcated": false,
+      "total_runs": 1,
+      "context": {
+        "memory": {
+          "greek_mythology_url_check": {
+            "extracted_value": "https://en.wikipedia.org/wiki/Greek_mythology",
+            "operator": "equals",
+            "transforms": [],
+            "json_path": null,
+            "reasoning": "value: 'https://en.wikipedia.org/wiki/Greek_mythology' -> 'https://en.wikipedia.org/wiki/Greek_mythology'; equals 'https://en.wikipedia.org/wiki/Greek_mythology' -> PASS",
+            "analyzer_type": "url",
+            "step": 5,
+            "query": "the current page URL ends with /wiki/Greek_mythology",
+            "condition": "the current page URL ends with /wiki/Greek_mythology",
+            "human_description": "Reading the current page URL",
+            "expected_value": "https://en.wikipedia.org/wiki/Greek_mythology"
+          },
+          "ancient_greece_url_check": {
+            "extracted_value": "https://en.wikipedia.org/wiki/Ancient_Greece",
+            "operator": "contains",
+            "transforms": [],
+            "json_path": null,
+            "reasoning": "value: 'https://en.wikipedia.org/wiki/Ancient_Greece' -> 'https://en.wikipedia.org/wiki/Ancient_Greece'; contains '/wiki/Ancient_Greece' -> PASS",
+            "analyzer_type": "url",
+            "step": 9,
+            "query": "the current page URL ends with /wiki/Ancient_Greece",
+            "condition": "the current page URL ends with /wiki/Ancient_Greece",
+            "human_description": "Reading the current page URL",
+            "expected_value": "/wiki/Ancient_Greece"
+          }
+        },
+        "variables": {
+          "greek_mythology_url_check": {
+            "syntax": "{{greek_mythology_url_check}}",
+            "value": "https://en.wikipedia.org/wiki/Greek_mythology",
+            "type": "memory",
+            "secret": false
+          },
+          "ancient_greece_url_check": {
+            "syntax": "{{ancient_greece_url_check}}",
+            "value": "https://en.wikipedia.org/wiki/Ancient_Greece",
+            "type": "memory",
+            "secret": false
+          }
+        },
+        "pointer": "(failed) The automation stopped even though it had reached the correct Ancient Greece page, because its URL check used a placeholder value."
+      },
+      "credits_consumed": 30.108534499999998,
+      "session_dir": "~/.testmuai/kaneai/sessions/1b434326-5d09-4555-9611-e7cd524e1f69",
+      "run_dir": "~/.testmuai/kaneai/sessions/1b434326-5d09-4555-9611-e7cd524e1f69/runs/0",
+      "result_code": 750,
+      "reason_code": "assertion_error.step_not_achievable",
+      "per_flow_metadata": [
+        {
+          "result_code": "750",
+          "reason_code": "assertion_error.step_not_achievable",
+          "error_message": "The article has no link to Ancient Greek mathematics; only Greek mathematics points to a different URL.",
+          "summary": "The URL verification was set up with an unfilled placeholder rather than the actual page address.\nFix the URL-check configuration so it reads the live browser URL, then rerun the full link sequence and assess the later mathematics-link requirement separately.\nevidence: objective_contradiction: check FAILED: the current page URL ends with /wiki/Ancient_Greece — expected: /wiki/Ancient_Greece | observed: {{ancient\nevidence: objective_contradiction: url: https://en.wikipedia.org/wiki/Ancient_Greece",
+          "one_liner": "The automation stopped even though it had reached the correct Ancient Greece page, because its URL check used a placeholder value.",
+          "credits_consumed": 30.108534499999998
+        }
+      ],
+      "run_id": "run-0",
+      "verdict": {
+        "confirmed": false,
+        "status": "broken",
+        "family": "automation_bug",
+        "category": "config_issue",
+        "category_proposal": "",
+        "severity": "major",
+        "root_cause": "The URL verification was set up with an unfilled placeholder rather than the actual page address.",
+        "agent_fault_assessment": "The agent correctly clicked the Ancient Greece link and reached the required URL before the terminal assertion. The run failed because its URL-check assertion read an unresolved placeholder instead of the browser URL; this was not caused by the agent's actions. The later claim about a missing Ancient Greek mathematics link was never reached or verified in the supplied run evidence.",
+        "bug_title": "URL assertion reads unresolved placeholder",
+        "signals": [
+          {
+            "excerpt": "check FAILED: the current page URL ends with /wiki/Ancient_Greece — expected: /wiki/Ancient_Greece | observed: {{ancient_greece_url_check}}",
+            "kind": "objective_contradiction",
+            "step": "0-10"
+          },
+          {
+            "excerpt": "url: https://en.wikipedia.org/wiki/Ancient_Greece",
+            "kind": "objective_contradiction",
+            "step": "0-10"
+          }
+        ],
+        "confidence": 0.99,
+        "suggestion": "Fix the URL-check configuration so it reads the live browser URL, then rerun the full link sequence and assess the later mathematics-link requirement separately.",
+        "one_liner": "The automation stopped even though it had reached the correct Ancient Greece page, because its URL check used a placeholder value.",
+        "relevant_steps": [
+          7,
+          8,
+          9,
+          10
+        ],
+        "culprit_step": "0-11",
+        "credits_consumed": 4.127,
+        "known_bug_id": "",
+        "category_name": "",
+        "mode": "terminal"
+      },
+      "test_url": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BY034P6PGA8W6FKRXJ0PMP/dashboard/share/US_XZTH4SORRT9QR5BK3MFVUW959GSU416RLY8UUQP22BHJNGH7MNJBK41KYP9ZT9UJ?type=summary&agentView=true&fqdn=summary-page",
+      "coverage": {
+        "status": "skipped"
+      },
+      "v": 1,
+      "ts": "2026-11-26T12:46:46.900Z"
+    }
+  },
+  "replay": null,
+  "proven": false
+}

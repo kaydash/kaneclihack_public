@@ -1,0 +1,97 @@
+{
+  "name": "route-lernaean-hydra-to-software-bug",
+  "testFile": ".testmuai/tests/route-lernaean-hydra-to-software-bug_test.md",
+  "author": {
+    "objective": "Go to https://en.wikipedia.org/wiki/Lernaean_Hydra. Without using search or typing URLs, follow these links in order: 1) in the main article text click the link \"Greek mythology\"; 2) in the main article text click the link \"Ancient Greece\"; 3) in the main article text click the link \"mathematics\"; 4) in the main article text click the link \"mathematics\"; 5) in the main article text click the link \"computer science\"; 6) in the main article text click the link \"software engineering\"; 7) in the main article text click the link \"software testing\"; 8) in the main article text click the link \"software bugs\". Finally verify the main page heading is \"Software bug\".",
+    "exitCode": 1,
+    "verdict": "refuted",
+    "status": "failed",
+    "oneLiner": "The run opened Greek mathematics instead of the Mathematics page, so the next required link was not available.",
+    "summary": "The agent selected the visible “Greek mathematics” link while carrying out the instruction to click “mathematics.” That took it to a different article than the required route.\nMake the link matcher distinguish an exact “mathematics” link targeting Mathematics from longer labels such as “Greek mathematics,” and verify the destination before continuing.\nevidence: objective_contradiction: network: GET https://en.wikipedia.org/wiki/Greek_mathematics -> 200\nevidence: objective_contradiction: click: Clicking mathematics in the main article text",
+    "reason": "The current article has no main-text link named mathematics or linking to Mathematics.",
+    "resultCode": 750,
+    "finalState": {},
+    "durationS": 159.5,
+    "credits": 23.933297500000002,
+    "testUrl": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BWRQDGDK593JBSS3KZAC7C/dashboard/share/US_K6KDZJRHDE424SL03RRV3Z7N32S7YPRWKYYO1R568FKC4YSRDN0T8287N7XKYF7R?type=summary&agentView=true&fqdn=summary-page",
+    "sessionDir": "~/.testmuai/kaneai/sessions/70cd4509-e3a2-44bb-b40d-43acca435412",
+    "evidence": "~/.testmuai/kaneai/sessions/70cd4509-e3a2-44bb-b40d-43acca435412/evidence/66143ad8-1d92-431a-9bda-f16a151f1bb5.evidence",
+    "stderrTail": "Skill update available: not installed → 0.1.4 — run `kane-cli install skill`\nRunning on: Desktop · Chrome\nevidence: 1 status_disagrees advisory(ies) — self-explained by triaged failure record(s)\nevidence: view locally with `kane-cli evidence serve ~/.testmuai/kaneai/sessions/70cd4509-e3a2-44bb-b40d-43acca435412/evidence/66143ad8-1d92-431a-9bda-f16a151f1bb5.evidence`",
+    "runEnd": {
+      "type": "run_end",
+      "status": "failed",
+      "summary": "The agent selected the visible “Greek mathematics” link while carrying out the instruction to click “mathematics.” That took it to a different article than the required route.\nMake the link matcher distinguish an exact “mathematics” link targeting Mathematics from longer labels such as “Greek mathematics,” and verify the destination before continuing.\nevidence: objective_contradiction: network: GET https://en.wikipedia.org/wiki/Greek_mathematics -> 200\nevidence: objective_contradiction: click: Clicking mathematics in the main article text",
+      "one_liner": "The run opened Greek mathematics instead of the Mathematics page, so the next required link was not available.",
+      "final_state": {},
+      "reason": "The current article has no main-text link named mathematics or linking to Mathematics.",
+      "duration": 159.5,
+      "bifurcated": false,
+      "total_runs": 1,
+      "context": {
+        "memory": {},
+        "variables": {},
+        "pointer": "(failed) The run opened Greek mathematics instead of the Mathematics page, so the next required link was not available."
+      },
+      "credits_consumed": 23.933297500000002,
+      "session_dir": "~/.testmuai/kaneai/sessions/70cd4509-e3a2-44bb-b40d-43acca435412",
+      "run_dir": "~/.testmuai/kaneai/sessions/70cd4509-e3a2-44bb-b40d-43acca435412/runs/0",
+      "result_code": 750,
+      "reason_code": "assertion_error.step_not_achievable",
+      "per_flow_metadata": [
+        {
+          "result_code": "750",
+          "reason_code": "assertion_error.step_not_achievable",
+          "error_message": "The current article has no main-text link named mathematics or linking to Mathematics.",
+          "summary": "The agent selected the visible “Greek mathematics” link while carrying out the instruction to click “mathematics.” That took it to a different article than the required route.\nMake the link matcher distinguish an exact “mathematics” link targeting Mathematics from longer labels such as “Greek mathematics,” and verify the destination before continuing.\nevidence: objective_contradiction: network: GET https://en.wikipedia.org/wiki/Greek_mathematics -> 200\nevidence: objective_contradiction: click: Clicking mathematics in the main article text",
+          "one_liner": "The run opened Greek mathematics instead of the Mathematics page, so the next required link was not available.",
+          "credits_consumed": 23.933297500000002
+        }
+      ],
+      "run_id": "run-0",
+      "verdict": {
+        "confirmed": false,
+        "status": "broken",
+        "family": "automation_bug",
+        "category": "agent_misstep",
+        "category_proposal": "",
+        "severity": "minor",
+        "root_cause": "The agent selected the visible “Greek mathematics” link while carrying out the instruction to click “mathematics.” That took it to a different article than the required route.",
+        "agent_fault_assessment": "The agent caused the outcome by clicking the “Greek mathematics” link at step 0-6 rather than the intended main-text link to Mathematics. The recorded navigation confirms the resulting page was Greek mathematics, and the subsequent assertion correctly found that this page did not contain the required next Mathematics link.",
+        "bug_title": "Wrong mathematics link selected on Ancient Greece",
+        "signals": [
+          {
+            "step": "0-6",
+            "kind": "objective_contradiction",
+            "excerpt": "network: GET https://en.wikipedia.org/wiki/Greek_mathematics -> 200"
+          },
+          {
+            "step": "0-6",
+            "kind": "objective_contradiction",
+            "excerpt": "click: Clicking mathematics in the main article text"
+          }
+        ],
+        "confidence": 0.98,
+        "suggestion": "Make the link matcher distinguish an exact “mathematics” link targeting Mathematics from longer labels such as “Greek mathematics,” and verify the destination before continuing.",
+        "one_liner": "The run opened Greek mathematics instead of the Mathematics page, so the next required link was not available.",
+        "relevant_steps": [
+          4,
+          5,
+          6
+        ],
+        "culprit_step": "0-7",
+        "credits_consumed": 4.9678,
+        "known_bug_id": "",
+        "category_name": "",
+        "mode": "terminal"
+      },
+      "test_url": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BWRQDGDK593JBSS3KZAC7C/dashboard/share/US_K6KDZJRHDE424SL03RRV3Z7N32S7YPRWKYYO1R568FKC4YSRDN0T8287N7XKYF7R?type=summary&agentView=true&fqdn=summary-page",
+      "coverage": {
+        "status": "skipped"
+      },
+      "v": 1,
+      "ts": "2026-11-26T12:23:10.529Z"
+    }
+  },
+  "replay": null,
+  "proven": false
+}

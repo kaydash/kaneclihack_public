@@ -1,0 +1,181 @@
+{
+  "name": "route-lernaean-hydra-to-software-bug",
+  "testFile": ".testmuai/tests/route-lernaean-hydra-to-software-bug_test.md",
+  "author": {
+    "objective": "Go to https://en.wikipedia.org/wiki/Lernaean_Hydra. Without using search or typing URLs, do these steps in order: 1) in the main article text click the link \"Greek mythology\" that goes to /wiki/Greek_mythology, then verify the main page heading is \"Greek mythology\"; 2) in the main article text click the link \"Ancient Greece\" that goes to /wiki/Ancient_Greece, then verify the main page heading is \"Ancient Greece\"; 3) in the main article text click the link \"mathematics\" that goes to /wiki/Ancient_Greek_mathematics, then verify the main page heading is \"Ancient Greek mathematics\"; 4) in the main article text click the link \"mathematics\" that goes to /wiki/History_of_mathematics, then verify the main page heading is \"History of mathematics\"; 5) in the main article text click the link \"computer science\" that goes to /wiki/Computer_science, then verify the main page heading is \"Computer science\"; 6) in the main article text click the link \"software engineering\" that goes to /wiki/Software_engineering, then verify the main page heading is \"Software engineering\"; 7) in the main article text click the link \"software testing\" that goes to /wiki/Software_testing, then verify the main page heading is \"Software testing\"; 8) in the main article text click the link \"software bugs\" that goes to /wiki/Software_bug, then verify the main page heading is \"Software bug\". Finally verify the main page heading is \"Software bug\".",
+    "exitCode": 1,
+    "verdict": "inconclusive",
+    "status": "failed",
+    "oneLiner": "The page reached Ancient Greece, but the heading check compared its expected text with an unfilled placeholder instead of the visible heading.",
+    "summary": "The test's heading-reading check was not filled in correctly. It recorded a placeholder value rather than the heading shown on the page.\nFix the heading assertion so it reads the visible page heading rather than a placeholder, then update the stale mathematics navigation requirement to match the current article link and destination.\nevidence: objective_contradiction: check FAILED: the main page heading is \"Ancient Greece\" — expected: Ancient Greece | observed: {{ancient_greece_heading}",
+    "reason": "The main article has no link to /wiki/Ancient_Greek_mathematics; only “Greek mathematics” links to /wiki/Greek_mathematics.",
+    "resultCode": 750,
+    "finalState": {},
+    "durationS": 377.9,
+    "credits": 36.37939750000001,
+    "testUrl": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BXBGG7JP0G4FAZV5071S2X/dashboard/share/US_VNIZMY8V6JV0W1YPZBS7BRPSO3A0PDRQ74UBOORIWU5PRY45Y8VG3QZIEGH8GA9H?type=summary&agentView=true&fqdn=summary-page",
+    "sessionDir": "~/.testmuai/kaneai/sessions/bb8cb8d0-ed23-4fd1-9739-ef2f3f8bb75e",
+    "evidence": "~/.testmuai/kaneai/sessions/bb8cb8d0-ed23-4fd1-9739-ef2f3f8bb75e/evidence/bc4ff51f-93d3-4798-8c51-ced7632f781e.evidence",
+    "stderrTail": "Skill update available: not installed → 0.1.4 — run `kane-cli install skill`\nRunning on: Desktop · Chrome\nevidence: 1 status_disagrees advisory(ies) — self-explained by triaged failure record(s)\nevidence: view locally with `kane-cli evidence serve ~/.testmuai/kaneai/sessions/bb8cb8d0-ed23-4fd1-9739-ef2f3f8bb75e/evidence/bc4ff51f-93d3-4798-8c51-ced7632f781e.evidence`",
+    "kaneVerdict": {
+      "confirmed": false,
+      "status": "broken",
+      "family": "automation_bug",
+      "category": "config_issue",
+      "category_proposal": "",
+      "severity": "major",
+      "root_cause": "The test's heading-reading check was not filled in correctly. It recorded a placeholder value rather than the heading shown on the page.",
+      "agent_fault_assessment": "The agent's navigation actions did not cause the failure: it clicked through to /wiki/Ancient_Greece, waited for the heading, and the recorded analysis says the heading was \"Ancient Greece.\" The failure was caused by the test assertion reading an unresolved placeholder, not by an incorrect click or page behavior. The later requested mathematics route is also stale according to the failure summary, but this run terminated before reaching that step.",
+      "bug_title": "Heading assertion records an unresolved placeholder",
+      "signals": [
+        {
+          "excerpt": "check FAILED: the main page heading is \"Ancient Greece\" — expected: Ancient Greece | observed: {{ancient_greece_heading}}",
+          "kind": "objective_contradiction",
+          "step": "0-10"
+        }
+      ],
+      "confidence": 0.98,
+      "suggestion": "Fix the heading assertion so it reads the visible page heading rather than a placeholder, then update the stale mathematics navigation requirement to match the current article link and destination.",
+      "one_liner": "The page reached Ancient Greece, but the heading check compared its expected text with an unfilled placeholder instead of the visible heading.",
+      "relevant_steps": [
+        7,
+        8,
+        9,
+        10
+      ],
+      "culprit_step": "0-11",
+      "credits_consumed": 4.94475,
+      "known_bug_id": "BUG-1",
+      "category_name": "",
+      "mode": "terminal"
+    },
+    "runEnd": {
+      "type": "run_end",
+      "status": "failed",
+      "summary": "The test's heading-reading check was not filled in correctly. It recorded a placeholder value rather than the heading shown on the page.\nFix the heading assertion so it reads the visible page heading rather than a placeholder, then update the stale mathematics navigation requirement to match the current article link and destination.\nevidence: objective_contradiction: check FAILED: the main page heading is \"Ancient Greece\" — expected: Ancient Greece | observed: {{ancient_greece_heading}",
+      "one_liner": "The page reached Ancient Greece, but the heading check compared its expected text with an unfilled placeholder instead of the visible heading.",
+      "final_state": {},
+      "reason": "The main article has no link to /wiki/Ancient_Greek_mathematics; only “Greek mathematics” links to /wiki/Greek_mathematics.",
+      "duration": 377.9,
+      "bifurcated": false,
+      "total_runs": 1,
+      "context": {
+        "memory": {
+          "greek_mythology_heading": {
+            "extracted_value": "Greek mythology",
+            "operator": "equals",
+            "transforms": [
+              "strip"
+            ],
+            "json_path": null,
+            "reasoning": "value: 'Greek mythology' -> 'Greek mythology' after ['strip']; equals 'Greek mythology' -> PASS",
+            "analyzer_type": "textual_visual",
+            "step": 5,
+            "query": "the main page heading text",
+            "condition": "the main page heading is \"Greek mythology\"",
+            "human_description": "Reading the main page heading",
+            "expected_value": "Greek mythology",
+            "code_js": "el(119).innerText.trim()",
+            "wrapped_js": "(els) => {\n  const __m = {119: 0};\n  const el = (i) => els[__m[i]];\n  const __v = (el(119).innerText.trim());\n  return (typeof __v === 'boolean' ? String(__v) : __v);\n}",
+            "locators": [
+              "internal:role=heading[name=\"Greek mythology\"i]"
+            ],
+            "needs_unit_conversion": false
+          },
+          "ancient_greece_heading": {
+            "extracted_value": "Ancient Greece",
+            "operator": "equals",
+            "transforms": [
+              "strip"
+            ],
+            "json_path": null,
+            "reasoning": "value: 'Ancient Greece' -> 'Ancient Greece' after ['strip']; equals 'Ancient Greece' -> PASS",
+            "analyzer_type": "textual_visual",
+            "step": 9,
+            "query": "the main page heading text",
+            "condition": "the main page heading is \"Ancient Greece\"",
+            "human_description": "Reading the main page heading",
+            "expected_value": "Ancient Greece",
+            "code_js": "el(74).innerText.trim()",
+            "wrapped_js": "(els) => {\n  const __m = {74: 0};\n  const el = (i) => els[__m[i]];\n  const __v = (el(74).innerText.trim());\n  return (typeof __v === 'boolean' ? String(__v) : __v);\n}",
+            "locators": [
+              "internal:role=heading[name=\"Ancient Greece\"i]"
+            ],
+            "needs_unit_conversion": false
+          }
+        },
+        "variables": {
+          "greek_mythology_heading": {
+            "syntax": "{{greek_mythology_heading}}",
+            "value": "Greek mythology",
+            "type": "memory",
+            "secret": false
+          },
+          "ancient_greece_heading": {
+            "syntax": "{{ancient_greece_heading}}",
+            "value": "Ancient Greece",
+            "type": "memory",
+            "secret": false
+          }
+        },
+        "pointer": "(failed) The page reached Ancient Greece, but the heading check compared its expected text with an unfilled placeholder instead of the visible heading."
+      },
+      "credits_consumed": 36.37939750000001,
+      "session_dir": "~/.testmuai/kaneai/sessions/bb8cb8d0-ed23-4fd1-9739-ef2f3f8bb75e",
+      "run_dir": "~/.testmuai/kaneai/sessions/bb8cb8d0-ed23-4fd1-9739-ef2f3f8bb75e/runs/0",
+      "result_code": 750,
+      "reason_code": "assertion_error.step_not_achievable",
+      "per_flow_metadata": [
+        {
+          "result_code": "750",
+          "reason_code": "assertion_error.step_not_achievable",
+          "error_message": "The main article has no link to /wiki/Ancient_Greek_mathematics; only “Greek mathematics” links to /wiki/Greek_mathematics.",
+          "summary": "The test's heading-reading check was not filled in correctly. It recorded a placeholder value rather than the heading shown on the page.\nFix the heading assertion so it reads the visible page heading rather than a placeholder, then update the stale mathematics navigation requirement to match the current article link and destination.\nevidence: objective_contradiction: check FAILED: the main page heading is \"Ancient Greece\" — expected: Ancient Greece | observed: {{ancient_greece_heading}",
+          "one_liner": "The page reached Ancient Greece, but the heading check compared its expected text with an unfilled placeholder instead of the visible heading.",
+          "credits_consumed": 36.37939750000001
+        }
+      ],
+      "run_id": "run-0",
+      "verdict": {
+        "confirmed": false,
+        "status": "broken",
+        "family": "automation_bug",
+        "category": "config_issue",
+        "category_proposal": "",
+        "severity": "major",
+        "root_cause": "The test's heading-reading check was not filled in correctly. It recorded a placeholder value rather than the heading shown on the page.",
+        "agent_fault_assessment": "The agent's navigation actions did not cause the failure: it clicked through to /wiki/Ancient_Greece, waited for the heading, and the recorded analysis says the heading was \"Ancient Greece.\" The failure was caused by the test assertion reading an unresolved placeholder, not by an incorrect click or page behavior. The later requested mathematics route is also stale according to the failure summary, but this run terminated before reaching that step.",
+        "bug_title": "Heading assertion records an unresolved placeholder",
+        "signals": [
+          {
+            "excerpt": "check FAILED: the main page heading is \"Ancient Greece\" — expected: Ancient Greece | observed: {{ancient_greece_heading}}",
+            "kind": "objective_contradiction",
+            "step": "0-10"
+          }
+        ],
+        "confidence": 0.98,
+        "suggestion": "Fix the heading assertion so it reads the visible page heading rather than a placeholder, then update the stale mathematics navigation requirement to match the current article link and destination.",
+        "one_liner": "The page reached Ancient Greece, but the heading check compared its expected text with an unfilled placeholder instead of the visible heading.",
+        "relevant_steps": [
+          7,
+          8,
+          9,
+          10
+        ],
+        "culprit_step": "0-11",
+        "credits_consumed": 4.94475,
+        "known_bug_id": "BUG-1",
+        "category_name": "",
+        "mode": "terminal"
+      },
+      "test_url": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BXBGG7JP0G4FAZV5071S2X/dashboard/share/US_VNIZMY8V6JV0W1YPZBS7BRPSO3A0PDRQ74UBOORIWU5PRY45Y8VG3QZIEGH8GA9H?type=summary&agentView=true&fqdn=summary-page",
+      "coverage": {
+        "status": "skipped"
+      },
+      "v": 1,
+      "ts": "2026-11-26T12:37:10.987Z"
+    }
+  },
+  "replay": null,
+  "proven": false
+}

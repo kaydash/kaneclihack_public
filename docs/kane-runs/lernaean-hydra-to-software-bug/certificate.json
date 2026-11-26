@@ -1,0 +1,112 @@
+{
+  "name": "route-lernaean-hydra-to-software-bug",
+  "testFile": ".testmuai/tests/route-lernaean-hydra-to-software-bug_test.md",
+  "objective": "Go to https://en.wikipedia.org/wiki/Lernaean_Hydra. Without using search or typing URLs, do these steps in order: 1) in the main article text click the link whose href is /wiki/Greek_mythology (its text contains \"Greek mythology\"); 2) in the main article text click the link whose href is /wiki/Ancient_Greece (its text contains \"Ancient Greece\"); 3) in the main article text click the link whose href is /wiki/Greek_mathematics (its text contains \"mathematics\"); 4) in the main article text click the link whose href is /wiki/History_of_mathematics (its text contains \"mathematics\"); 5) in the main article text click the link whose href is /wiki/Computer_science (its text contains \"computer science\"); 6) in the main article text click the link whose href is /wiki/Software_engineering (its text contains \"software engineering\"); 7) in the main article text click the link whose href is /wiki/Software_testing (its text contains \"software testing\"); 8) in the main article text click the link whose href is /wiki/Software_bug (its text contains \"software bugs\"). After the last click, store the current page URL as 'final_url'.",
+  "author": {
+    "objective": "Go to https://en.wikipedia.org/wiki/Lernaean_Hydra. Without using search or typing URLs, do these steps in order: 1) in the main article text click the link whose href is /wiki/Greek_mythology (its text contains \"Greek mythology\"); 2) in the main article text click the link whose href is /wiki/Ancient_Greece (its text contains \"Ancient Greece\"); 3) in the main article text click the link whose href is /wiki/Greek_mathematics (its text contains \"mathematics\"); 4) in the main article text click the link whose href is /wiki/History_of_mathematics (its text contains \"mathematics\"); 5) in the main article text click the link whose href is /wiki/Computer_science (its text contains \"computer science\"); 6) in the main article text click the link whose href is /wiki/Software_engineering (its text contains \"software engineering\"); 7) in the main article text click the link whose href is /wiki/Software_testing (its text contains \"software testing\"); 8) in the main article text click the link whose href is /wiki/Software_bug (its text contains \"software bugs\"). After the last click, store the current page URL as 'final_url'.",
+    "exitCode": 0,
+    "verdict": "passed",
+    "status": "passed",
+    "oneLiner": "navigated to the Software bug article on Wikipedia",
+    "summary": "The requested Wikipedia link path was followed through Greek mythology, Ancient Greece, Greek mathematics, the history of mathematics, computer science, software engineering, and software testing.\nThe final “software bugs” link was selected from the main article text without using search or typing URLs.\nThe run finished on the Wikipedia article for Software bug.",
+    "reason": "Objective completed",
+    "resultCode": 100,
+    "finalState": {
+      "url": "https://en.wikipedia.org/wiki/Software_bug",
+      "final_url": "https://en.wikipedia.org/wiki/Software_bug"
+    },
+    "durationS": 615.2,
+    "credits": 34.171004999999994,
+    "testUrl": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BYH420DYPSEN1YCDB93AEF/dashboard/share/US_LHZX14D87Z8MQFOYNXRS7KGN2JL1EPEYZ9YIFPTIJ85KUWXTJG8DCAAJ3A9O4PH9?type=summary&agentView=true&fqdn=summary-page",
+    "sessionDir": "~/.testmuai/kaneai/sessions/c1f6b4e0-bb2d-4f31-968f-bf17c2bdd3a9",
+    "evidence": "81871071-adf4-49d3-990d-7126efeb0eee.evidence",
+    "stderrTail": "Skill update available: not installed → 0.1.4 — run `kane-cli install skill`\nRunning on: Desktop · Chrome\nevidence: view locally with `kane-cli evidence serve ~/.testmuai/kaneai/sessions/c1f6b4e0-bb2d-4f31-968f-bf17c2bdd3a9/evidence/81871071-adf4-49d3-990d-7126efeb0eee.evidence`",
+    "kaneVerdict": null,
+    "runEnd": {
+      "type": "run_end",
+      "status": "passed",
+      "summary": "The requested Wikipedia link path was followed through Greek mythology, Ancient Greece, Greek mathematics, the history of mathematics, computer science, software engineering, and software testing.\nThe final “software bugs” link was selected from the main article text without using search or typing URLs.\nThe run finished on the Wikipedia article for Software bug.",
+      "one_liner": "navigated to the Software bug article on Wikipedia",
+      "final_state": {
+        "url": "https://en.wikipedia.org/wiki/Software_bug",
+        "final_url": "https://en.wikipedia.org/wiki/Software_bug"
+      },
+      "reason": "Objective completed",
+      "duration": 615.2,
+      "bifurcated": false,
+      "total_runs": 1,
+      "context": {
+        "memory": {
+          "final_url": {
+            "extracted_value": "https://en.wikipedia.org/wiki/Software_bug",
+            "operator": "equals",
+            "transforms": [
+              "strip"
+            ],
+            "json_path": null,
+            "reasoning": "value: 'https://en.wikipedia.org/wiki/Software_bug' (stored, no comparison)",
+            "analyzer_type": "url",
+            "step": 16,
+            "query": "the current page URL is stored as {{final_url}}",
+            "condition": "the current page URL is stored as {{final_url}}",
+            "human_description": "Storing the current page URL",
+            "expected_value": ""
+          }
+        },
+        "variables": {
+          "final_url": {
+            "syntax": "{{final_url}}",
+            "value": "https://en.wikipedia.org/wiki/Software_bug",
+            "type": "memory",
+            "secret": false,
+            "source": "runtime"
+          }
+        },
+        "pointer": "(passed) navigated to the Software bug article on Wikipedia"
+      },
+      "credits_consumed": 34.171004999999994,
+      "session_dir": "~/.testmuai/kaneai/sessions/c1f6b4e0-bb2d-4f31-968f-bf17c2bdd3a9",
+      "run_dir": "~/.testmuai/kaneai/sessions/c1f6b4e0-bb2d-4f31-968f-bf17c2bdd3a9/runs/0",
+      "result_code": 100,
+      "reason_code": "success.complete",
+      "per_flow_metadata": [
+        {
+          "result_code": "100",
+          "reason_code": "success.complete",
+          "error_message": null,
+          "summary": "The requested Wikipedia link path was followed through Greek mythology, Ancient Greece, Greek mathematics, the history of mathematics, computer science, software engineering, and software testing.\nThe final “software bugs” link was selected from the main article text without using search or typing URLs.\nThe run finished on the Wikipedia article for Software bug.",
+          "one_liner": "navigated to the Software bug article on Wikipedia",
+          "credits_consumed": 34.171004999999994
+        }
+      ],
+      "run_id": "run-0",
+      "test_url": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BYH420DYPSEN1YCDB93AEF/dashboard/share/US_LHZX14D87Z8MQFOYNXRS7KGN2JL1EPEYZ9YIFPTIJ85KUWXTJG8DCAAJ3A9O4PH9?type=summary&agentView=true&fqdn=summary-page",
+      "coverage": {
+        "status": "skipped"
+      },
+      "v": 1,
+      "ts": "2026-11-26T13:02:06.661Z"
+    }
+  },
+  "finalTitle": "Software bug",
+  "landedOnTarget": true,
+  "replay": {
+    "exitCode": 0,
+    "status": "passed",
+    "durationS": 77,
+    "shareUrl": null,
+    "evidence": "5bea411d-2bdd-4bca-82ec-92a1a88914e8.evidence",
+    "done": {
+      "type": "test_md_done",
+      "overall_status": "passed",
+      "duration_s": 77,
+      "session_id": "514de176-9212-437f-adc1-8a4b1a403794",
+      "coverage": {
+        "status": "skipped"
+      },
+      "v": 1,
+      "ts": "2026-11-26T13:03:43.439Z"
+    }
+  },
+  "proven": true
+}

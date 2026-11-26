@@ -1,0 +1,229 @@
+{
+  "from": "Lernaean Hydra",
+  "to": "Software bug",
+  "reached": true,
+  "path": [
+    "Lernaean Hydra",
+    "Greek mythology",
+    "Ancient Greece",
+    "Ancient Greek mathematics",
+    "History of mathematics",
+    "Computer science",
+    "Software engineering",
+    "Software testing",
+    "Software bug"
+  ],
+  "hops": [
+    {
+      "on": "Lernaean Hydra",
+      "anchor": "Greek mythology",
+      "expect": "Greek mythology",
+      "kane": {
+        "verdict": "passed",
+        "exitCode": 0,
+        "oneLiner": "opened the Greek mythology article on Wikipedia",
+        "reason": "Objective completed",
+        "resultCode": 100,
+        "durationS": 137.3,
+        "credits": 20.74414,
+        "testUrl": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BV7620DRY1K3K71QN6QSXE/dashboard/share/US_O9I9V3BON6CV2ZA4JEV10GBZSQ989TA8RWYYL3S2IISAA1ACZI7HLAE5FLYEA8X5?type=summary&agentView=true&fqdn=summary-page",
+        "evidence": "093e7505-fe8d-48fa-9809-c7110efb40c0.evidence",
+        "finalState": {
+          "url": "https://en.wikipedia.org/wiki/Greek_mythology",
+          "landed_url": "https://en.wikipedia.org/wiki/Greek_mythology"
+        }
+      },
+      "landed": "Greek mythology",
+      "landedUrl": "https://en.wikipedia.org/wiki/Greek_mythology"
+    },
+    {
+      "on": "Greek mythology",
+      "anchor": "Ancient Greece",
+      "expect": "Ancient Greece",
+      "kane": {
+        "verdict": "passed",
+        "exitCode": 0,
+        "oneLiner": "opened the Ancient Greece article on Wikipedia",
+        "reason": "Objective completed",
+        "resultCode": 100,
+        "durationS": 114.9,
+        "credits": 20.617539999999998,
+        "testUrl": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BVCZB2386ANKV0CBCYF8TQ/dashboard/share/US_GN3PKW1C8DMJLCYA38VJ2Y6T8ZQHP5QXQHFQ8L88L7FEWUJT4YTYRRMW82TFI0KJ?type=summary&agentView=true&fqdn=summary-page",
+        "evidence": "11b8a5ca-f2d2-495f-b5b4-d82aaf06c425.evidence",
+        "finalState": {
+          "url": "https://en.wikipedia.org/wiki/Ancient_Greece",
+          "landed_url": "https://en.wikipedia.org/wiki/Ancient_Greece"
+        }
+      },
+      "landed": "Ancient Greece",
+      "landedUrl": "https://en.wikipedia.org/wiki/Ancient_Greece"
+    },
+    {
+      "on": "Ancient Greece",
+      "anchor": "mathematics",
+      "expect": "Mathematics",
+      "kane": {
+        "verdict": "passed",
+        "exitCode": 0,
+        "oneLiner": "opened the Ancient Greek mathematics article on Wikipedia",
+        "reason": "Objective completed",
+        "resultCode": 100,
+        "durationS": 104.4,
+        "credits": 18.2454225,
+        "testUrl": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BVHSTASFN59VHSW704XHZ4/dashboard/share/US_2ETGXKWHV9YHYG9XJ1JG4GHD1QXAJ9OHN54TDN19K9A9TOYCURVP4N1CWI28WO34?type=summary&agentView=true&fqdn=summary-page",
+        "evidence": "a9edf0fc-383d-4d2f-b1b1-772b35c457a3.evidence",
+        "finalState": {
+          "url": "https://en.wikipedia.org/wiki/Ancient_Greek_mathematics",
+          "landed_url": "https://en.wikipedia.org/wiki/Ancient_Greek_mathematics"
+        }
+      },
+      "landed": "Ancient Greek mathematics",
+      "landedUrl": "https://en.wikipedia.org/wiki/Ancient_Greek_mathematics"
+    },
+    {
+      "on": "Ancient Greek mathematics",
+      "anchor": "mathematics",
+      "expect": "Mathematics",
+      "kane": {
+        "verdict": "passed",
+        "exitCode": 0,
+        "oneLiner": "opened the History of mathematics article on Wikipedia",
+        "reason": "Objective completed",
+        "resultCode": 100,
+        "durationS": 204.6,
+        "credits": 15.981830000000002,
+        "testUrl": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BVP741C0VV54GS2YF419NZ/dashboard/share/US_A491HOOB9OLY6XSKC46COCRRM1OZI2EW1JKURAO672XGDLQP953570ILKT87IX2R?type=summary&agentView=true&fqdn=summary-page",
+        "evidence": "38f00635-e17e-4fdb-aec2-99569da98d48.evidence",
+        "finalState": {
+          "url": "https://en.wikipedia.org/wiki/History_of_mathematics",
+          "landed_url": "https://en.wikipedia.org/wiki/History_of_mathematics"
+        }
+      },
+      "landed": "History of mathematics",
+      "landedUrl": "https://en.wikipedia.org/wiki/History_of_mathematics"
+    },
+    {
+      "on": "History of mathematics",
+      "anchor": "computer science",
+      "expect": "Computer science",
+      "kane": {
+        "verdict": "passed",
+        "exitCode": 0,
+        "oneLiner": "opened the Computer science article on Wikipedia",
+        "reason": "Objective completed",
+        "resultCode": 100,
+        "durationS": 183.7,
+        "credits": 18.062685000000002,
+        "testUrl": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BVXXW7MNZW20MC68463GVA/dashboard/share/US_INCFAH9VEKTPOFB8VKCIS8N95YM84M31EZ0QC7ADE1T5YPU8ESEOOXWA921SWJVV?type=summary&agentView=true&fqdn=summary-page",
+        "evidence": "b827f01c-3d4c-48d9-8379-b6161d2a1edd.evidence",
+        "finalState": {
+          "url": "https://en.wikipedia.org/wiki/Computer_science",
+          "landed_url": "https://en.wikipedia.org/wiki/Computer_science"
+        }
+      },
+      "landed": "Computer science",
+      "landedUrl": "https://en.wikipedia.org/wiki/Computer_science"
+    },
+    {
+      "on": "Computer science",
+      "anchor": "software engineering",
+      "expect": "Software engineering",
+      "kane": {
+        "verdict": "passed",
+        "exitCode": 0,
+        "oneLiner": "opened the Software engineering article on Wikipedia",
+        "reason": "Objective completed",
+        "resultCode": 100,
+        "durationS": 117.6,
+        "credits": 17.39165,
+        "testUrl": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BW55NCV5GTBYS39727JRZH/dashboard/share/US_NC95MSB6XTCDS4H1BFD3KLOTOQAI32Z9SDKTAPO9PFD5TOFIV1N62X1COHH98CSX?type=summary&agentView=true&fqdn=summary-page",
+        "evidence": "34989412-f530-47ac-bfeb-3c5ecc27a161.evidence",
+        "finalState": {
+          "url": "https://en.wikipedia.org/wiki/Software_engineering",
+          "landed_url": "https://en.wikipedia.org/wiki/Software_engineering"
+        }
+      },
+      "landed": "Software engineering",
+      "landedUrl": "https://en.wikipedia.org/wiki/Software_engineering"
+    },
+    {
+      "on": "Software engineering",
+      "anchor": "software testing",
+      "expect": "Software testing",
+      "kane": {
+        "verdict": "passed",
+        "exitCode": 0,
+        "oneLiner": "opened the Software testing article on Wikipedia",
+        "reason": "Objective completed",
+        "resultCode": 100,
+        "durationS": 121.3,
+        "credits": 17.693765,
+        "testUrl": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BWD46QTG5J6YDFQDN4D8H3/dashboard/share/US_92QJJNA75A4GMDKH8WP5EVU27NQ544DUU13E6Q4VN48U3A458UM9S10XMRNVIYWJ?type=summary&agentView=true&fqdn=summary-page",
+        "evidence": "62f825ae-e0e8-4085-aef1-03eba7d28cfb.evidence",
+        "finalState": {
+          "url": "https://en.wikipedia.org/wiki/Software_testing",
+          "landed_url": "https://en.wikipedia.org/wiki/Software_testing"
+        }
+      },
+      "landed": "Software testing",
+      "landedUrl": "https://en.wikipedia.org/wiki/Software_testing"
+    },
+    {
+      "on": "Software testing",
+      "anchor": "software bugs",
+      "expect": "Software bug",
+      "kane": {
+        "verdict": "passed",
+        "exitCode": 0,
+        "oneLiner": "opened the Software bug article on Wikipedia",
+        "reason": "Objective completed",
+        "resultCode": 100,
+        "durationS": 109.5,
+        "credits": 21.643330000000002,
+        "testUrl": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BWM7A1JRBBJ9QRECWEMWZY/dashboard/share/US_30NBBT0WNIR4HC69IUSA5MVZZ37GRF1DDJJ30VOXI9EL9DHFAU7T9R5G9J6ZWD53?type=summary&agentView=true&fqdn=summary-page",
+        "evidence": "2d103ae8-e9bf-49d2-b23f-0bec693da156.evidence",
+        "finalState": {
+          "url": "https://en.wikipedia.org/wiki/Software_bug",
+          "landed_url": "https://en.wikipedia.org/wiki/Software_bug",
+          "landed_url_2": "https://en.wikipedia.org/wiki/Software_bug"
+        }
+      },
+      "landed": "Software bug",
+      "landedUrl": "https://en.wikipedia.org/wiki/Software_bug"
+    }
+  ],
+  "refuted": [
+    {
+      "on": "Software engineering",
+      "anchor": "software bugs",
+      "reason": "The run expected a “software bugs” link on the Software engineering article, but that link was not available in the article snapshot.",
+      "resultCode": 750,
+      "testUrl": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BWA5F70RYE4V1V2NR37101/dashboard/share/US_AU1M3HBOJ8ZQCKDBL2MELBVBOJ4SI2BHA164R2P78SMAF98HJOWX99ZQPY5ORU9G?type=summary&agentView=true&fqdn=summary-page",
+      "evidence": "3d0e2b1f-5bcf-4f00-9a84-6ea3bb21d2de.evidence"
+    }
+  ],
+  "infra": 0,
+  "credits": 168.96,
+  "plannerUsd": 0.06,
+  "end": {
+    "type": "race_end",
+    "at": "2026-11-26T12:19:51.435Z",
+    "reached": true,
+    "path": [
+      "Lernaean Hydra",
+      "Greek mythology",
+      "Ancient Greece",
+      "Ancient Greek mathematics",
+      "History of mathematics",
+      "Computer science",
+      "Software engineering",
+      "Software testing",
+      "Software bug"
+    ],
+    "hops": 8,
+    "refuted": 1,
+    "infra": 0,
+    "credits": 168.96,
+    "plannerUsd": 0.06
+  }
+}

@@ -2,6 +2,7 @@
 // Turn a hopproof run dir into a timed scene list (story.json) for video/player.html.
 // Usage: node video/build-story.mjs <runDir> [--gate .kane-loop/gate.ndjson] [--out video/out/story.json]
 //          [--selftest docs/kane-runs/gate-selftest.ndjson] [--honesty <oldRunDir>] [--no-cert]
+//          [--replay-dir <dir shown in the replay command on the numbers card>]
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, copyFileSync, writeFileSync, statSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
@@ -263,13 +264,14 @@ function addRaceEnd(tl, run) {
   else tl.caption(t0, t0 + D.raceEnd, e.reached ? `Reached ${run.to} in ${e.hops} hops. Every hop was clicked by Kane in a real browser.` : `The agent stopped before ${run.to}. Kane still logged proof for every hop.`, e.reached ? 'ok' : '');
 }
 
-function addCertify(tl, run, dur, assets) {
+function addCertify(tl, run, dur, assets, runDir) {
   const c = run.cert;
   const t0 = tl.t;
   const img = extractShot(c.replay?.evidence, 'last', assets, 'certify-replay.jpg') || extractShot(c.author?.evidence, 'last', assets, 'certify-author.jpg');
   const authorOk = c.author?.verdict === 'passed';
   const replayOk = c.replay ? c.replay.exitCode === 0 : null;
-  tl.scene('certify', dur, { authorWhy: authorOk ? null : c.author?.oneLiner || c.author?.reason || null, authorVerdict: c.author?.verdict || null, hops: run.end.hops, testFile: c.testFile || null, authorOk, replayOk, proven: Boolean(c.proven), authorS: c.author?.durationS ?? null, replayS: c.replay?.durationS ?? null, img, marks: [4, 10, 16] });
+  const prior = readdirSync(runDir).filter((f) => /^certificate\.attempt\d+\.json$/.test(f)).length;
+  tl.scene('certify', dur, { attempt: prior ? prior + 1 : null, authorWhy: authorOk ? null : c.author?.oneLiner || c.author?.reason || null, authorVerdict: c.author?.verdict || null, hops: run.end.hops, testFile: c.testFile || null, authorOk, replayOk, proven: Boolean(c.proven), authorS: c.author?.durationS ?? null, replayS: c.replay?.durationS ?? null, img, marks: [4, 10, 16] });
   tl.line(t0 + 0.2, []);
   tl.line(t0 + 0.4, [S('kane', '[kane]'), S('', ` certifying: re-walking all ${run.end.hops} hops as one test, then replaying it with no LLM and no self-heal...`)], 1.2);
   const pf = (ok) => (ok === null ? S('dim', 'skipped') : ok ? S('green', 'PASS') : S('red', 'FAIL'));
@@ -349,7 +351,7 @@ function spreadSlack(slack, hasCert, hasGate) {
   for (const [k, cap] of order) { const add = Math.min(cap, Math.max(0, slack)); D[k] += add; slack -= add; }
 }
 
-export function buildStory({ runDir, gateFile, assets, honestyDir = null, selftestFile = null, noCert = false }) {
+export function buildStory({ runDir, gateFile, assets, honestyDir = null, selftestFile = null, noCert = false, replayDir = null }) {
   const honesty = readHonesty(honestyDir);
   const run = readRun(runDir);
   if (!run.from || !run.to) throw new Error(`no race_start in ${runDir}/events.ndjson`);
@@ -367,13 +369,13 @@ export function buildStory({ runDir, gateFile, assets, honestyDir = null, selfte
   const ctx = { current: run.from, afterFail: false };
   run.steps.forEach((s, i) => addHop(tl, s, i, durs[i], ctx, assets));
   addRaceEnd(tl, run);
-  if (hasCert) addCertify(tl, run, D.certify, assets);
+  if (hasCert) addCertify(tl, run, D.certify, assets, runDir);
   if (hasGate) addGate(tl, gate, selftest, D.gate);
   if (honesty) addHonesty(tl, honesty, D.honesty, assets);
   const gateCredits = r1(gate.reduce((a, g) => a + (g.credits || 0), 0));
   const certCredits = r1((run.cert?.author?.credits || 0) + (run.cert?.replay?.credits || 0));
   const numbersT0 = tl.t;
-  tl.scene('numbers', D.numbers, { hops: run.end.hops - run.end.mismatches, refuted: run.end.refuted, credits: run.end.credits, certCredits, gateCredits, plannerUsd: run.end.plannerUsd, proven: hasCert ? Boolean(run.cert.proven) : null, from: run.from, to: run.to, runDir: path.relative(process.cwd(), path.resolve(runDir)) });
+  tl.scene('numbers', D.numbers, { hops: run.end.hops - run.end.mismatches, refuted: run.end.refuted, credits: run.end.credits, certCredits, gateCredits, plannerUsd: run.end.plannerUsd, proven: hasCert ? Boolean(run.cert.proven) : null, from: run.from, to: run.to, runDir: replayDir || path.relative(process.cwd(), path.resolve(runDir)) });
   tl.caption(numbersT0, numbersT0 + D.numbers, 'Try it: replaying a recorded race needs no account and no credits.');
   tl.scene('outro', D.outro, {});
   return { meta: { from: run.from, to: run.to, runDir, finished: run.end.finished, total: r1(tl.t), width: 1920, height: 1080 }, scenes: tl.scenes, term: tl.term, captions: tl.captions, flashes: tl.flashes };
@@ -388,7 +390,7 @@ function main(argv) {
   rmSync(assets, { recursive: true, force: true });
   mkdirSync(assets, { recursive: true });
   const honestyDir = flag(args, '--honesty', null);
-  const story = buildStory({ runDir, gateFile: flag(args, '--gate', '.kane-loop/gate.ndjson'), assets, honestyDir, selftestFile: flag(args, '--selftest', 'docs/kane-runs/gate-selftest.ndjson'), noCert: args.includes('--no-cert') });
+  const story = buildStory({ runDir, gateFile: flag(args, '--gate', '.kane-loop/gate.ndjson'), assets, honestyDir, selftestFile: flag(args, '--selftest', 'docs/kane-runs/gate-selftest.ndjson'), noCert: args.includes('--no-cert'), replayDir: flag(args, '--replay-dir', null) });
   if (honestyDir && !story.scenes.some((x) => x.kind === 'honesty')) console.log(`  honesty scene skipped: ${honestyDir} has no failed certificate.json or no mismatched hop`);
   story.meta.assets = path.relative(path.resolve('video'), assets).split(path.sep).join('/');
   writeFileSync(out, `${JSON.stringify(story, null, 2)}\n`);

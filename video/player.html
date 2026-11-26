@@ -203,7 +203,7 @@ const views = {
     const [m1, m2, m3] = s.marks;
     const k = (ok) => (ok === null ? '<span class="k">SKIP</span>' : `<span class="k ${ok ? 'ok' : 'no'}">${ok ? 'PASS' : 'FAIL'}</span>`);
     const step = (on, badge, text) => `<div class="step ${on ? 'on' : ''}">${on ? badge : '<span class="k">...</span>'}<div>${text}</div></div>`;
-    return { url: 'hopproof certify', html: `<div class="card"><h2>Certify the route</h2><div class="steps">
+    return { url: 'hopproof certify', html: `<div class="card"><h2>Certify the route${s.attempt ? ` (attempt ${s.attempt})` : ''}</h2><div class="steps">
       ${step(lt > m1, k(s.authorOk), `Kane re-walks all ${s.hops} hops as one test${s.authorS ? ` (${Math.round(s.authorS)} s)` : ''}${s.authorWhy ? `<div style="font:500 20px/1.35 var(--sans);color:#ffb4b4;margin-top:6px">${esc(s.authorWhy)}</div>` : ''}`)}
       ${s.authorOk ? step(lt > m1 + 3, '<span class="k ok">SAVED</span>', `<code>${esc(s.testFile || '_test.md')}</code>`) : step(lt > m1 + 3, '<span class="k">NONE</span>', 'No green test to save')}
       ${step(lt > m2, k(s.replayOk), 'Replay with <code>--no-adaptive-heal</code>: no LLM, no self-heal')}
@@ -232,14 +232,14 @@ const views = {
 };
 
 const full = {
-  numbers: (s) => `<h2 style="font:800 60px var(--sans)">${esc(s.from)} to ${esc(s.to)}, by the numbers</h2>
+  numbers: (s) => `<h2 style="font:800 52px var(--sans)">${esc(s.from)} to ${esc(s.to)}, by the numbers</h2>
     <div class="stats">
-      <div class="stat"><div class="v" style="color:var(--green)">${s.hops}</div><div class="l">hops proven by Kane in real Chrome</div></div>
+      <div class="stat"><div class="v" style="color:var(--green)">${s.hops}</div><div class="l">hops Kane walked in real Chrome: ${s.hops} PASS</div></div>
       <div class="stat"><div class="v" style="color:var(--red)">${s.refuted}</div><div class="l">hallucinated links caught</div></div>
       <div class="stat"><div class="v" style="color:var(--mag)">${Math.round(s.credits * 10) / 10}</div><div class="l">Kane credits for the race${s.certCredits ? ` (+${s.certCredits} certify)` : ''}</div></div>
       <div class="stat"><div class="v" style="color:${s.proven === false ? 'var(--red)' : 'var(--cyan)'};font-size:${s.proven === null ? 92 : 64}px">${s.proven === null ? `$${s.plannerUsd}` : s.proven ? 'PROVEN' : 'NO'}</div><div class="l">${s.proven === null ? 'planner cost' : 'route certificate'}</div></div>
     </div>
-    <div class="cmds"><div class="c"># run a race (Kane + Claude)</div>hopproof race "Kevin Bacon" "Philosophy" --certify<div class="c"># replay any recorded race: no account needed</div>hopproof replay ${esc(s.runDir)}</div><p style="margin-top:36px;font:600 34px var(--sans);color:#c9d3de">Replaying a recorded race needs no account and no credits.</p>`,
+    <div class="cmds"><div class="c"># run a race (Kane + Claude)</div>hopproof race "${esc(s.from)}" "${esc(s.to)}" --certify<div class="c"># replay any recorded race: no account needed</div>hopproof replay ${esc(s.runDir)}</div><p style="margin-top:36px;font:600 34px var(--sans);color:#c9d3de">Replaying a recorded race needs no account and no credits.</p>`,
   outro: () => `<div class="logo">hop<span>proof</span></div><div class="url2">github.com/kaydash/kaneclihack_public</div><div class="by">Built with Claude Code + Kane CLI</div><div class="tag">#KaneCLIHackathon</div>`,
 };
 
