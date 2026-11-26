@@ -12,7 +12,7 @@ agent (Claude, never sees the page)  ──plan "click X"──▶  Kane CLI (re
 
 When the target is reached, Kane **certifies** the route: it re-walks every hop as a single test, saves it as a `_test.md`, and replays it with `--no-adaptive-heal` (no LLM, no self-healing). Green twice = proven.
 
-**Demo video:** https://youtu.be/u_OXqEQ_grY
+**Demo video:** https://youtu.be/akYs_5uwXWg
 
 ## Recorded runs
 
