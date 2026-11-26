@@ -181,6 +181,7 @@ const views = {
       return { url, html: `${bg}<div class="walk"><div class="big">Kane walking the page&hellip; <span class="n">${secs} s</span></div><div class="small">looking for the link "${esc(s.anchor)}"${s.durationS ? `<br>${Math.round(s.durationS)} s of real time, sped up` : ''}</div><div class="bar"><i style="width:${p * 100}%"></i></div></div>` };
     }
     const img = s.img ? `<img class="shot" src="${asset(s.img)}">` : '';
+    if (s.result === 'unobserved') return { url, html: `${img}<div class="badge" style="background:rgba(50,40,5,.94);color:var(--yellow)">UNOBSERVED: Kane passed but reported no landing page<span class="sub">the race does not advance on the agent's guess</span></div>` };
     if (s.result === 'pass' && s.mismatch) return { url: wiki(s.landed), html: `${img}<div class="badge" style="background:rgba(50,40,5,.94);color:var(--yellow)">Kane clicked it, but landed on ${esc(s.landed)}<span class="sub">the agent expected ${esc(s.claimed)}  &middot;  ${s.durationS ?? '?'} s, ${s.credits} credits</span></div>` };
     if (s.result === 'pass') return { url: wiki(s.landed), cls: 'pass', html: `${img}<div class="badge pass">Kane in real Chrome: PASS<span class="sub">landed on ${esc(s.landed)}  &middot;  ${s.durationS ?? '?'} s, ${s.credits} credits</span></div>` };
     if (s.result === 'fail') return { url, cls: 'fail', html: `${img}<div class="stamp">LINK NOT FOUND</div><div class="badge fail"><b>FAIL:</b> ${esc(s.oneLiner)}<span class="sub">Kane result code ${s.resultCode ?? '?'}  &middot;  the agent claimed "${esc(s.anchor)}"</span></div>` };
@@ -203,6 +204,10 @@ const views = {
       ${step(lt > m1 + 3, '<span class="k ok">SAVED</span>', `<code>${esc(s.testFile || '_test.md')}</code>`)}
       ${step(lt > m2, k(s.replayOk), 'Replay with <code>--no-adaptive-heal</code>: no LLM, no self-heal')}
       </div>${lt > m3 ? `<div class="proven ${s.proven ? '' : 'no'}">${s.proven ? 'PROVEN' : 'NOT PROVEN'}</div>` : ''}</div>` };
+  },
+  honesty(s, lt) {
+    const img = s.img ? `<img class="shot" src="${asset(s.img)}">` : '';
+    return { url: String(s.seenUrl).replace(/^https?:\/\//, ''), cls: 'fail', html: `${img}<div class="badge" style="background:rgba(50,40,5,.95);color:var(--yellow)">Kane's screenshot: ${esc(s.seen)}<span class="sub">our first version recorded "${esc(s.claimed)}" here, the agent's guess</span></div>` };
   },
   gate(s, lt) {
     const rows = s.entries.slice(-4).map((g, i) => `<tr style="opacity:${lt > 2.5 + i * 1.6 ? 1 : 0.15}"><td class="a">attempt ${g.attempt}</td><td class="v" style="color:${g.verdict === 'passed' ? 'var(--green)' : 'var(--red)'}">${g.verdict === 'passed' ? 'PASS' : 'FAIL'}</td><td>${esc(g.oneLiner)}</td></tr>`).join('');

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { buildStory, hopDurations, readRun } from './build-story.mjs';
+import { buildStory, hopDurations, readHonesty, readRun } from './build-story.mjs';
 
 const steps = (...types) => types.map((type) => ({ res: { type } }));
 const sum = (a) => a.reduce((x, y) => x + y, 0);
@@ -60,4 +60,47 @@ test('buildStory: scenes are contiguous, total lands near 3:00-3:15, cert scene 
     assert.ok(s.flashes.length === 1, 'one red flash for the one refuted hop');
     assert.equal(s.scenes.find((x) => x.kind === 'hop').img, null, 'missing evidence is tolerated');
   }
+});
+
+test('readRun: continued race uses the last race_end and marks the resume', () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'story-resume-'));
+  const ev = [
+    { type: 'race_start', from: 'A', to: 'C' },
+    { type: 'plan', on: 'A', anchor: 'B' },
+    { type: 'hop_passed', on: 'A', anchor: 'B', landed: 'B', kane: { finalState: { landed_url: 'https://en.wikipedia.org/wiki/B' } } },
+    { type: 'race_end', reached: false, path: ['A', 'B'], hops: 1, refuted: 0, credits: 1 },
+    { type: 'race_resume', from: 'A', to: 'C', page: 'B' },
+    { type: 'plan', on: 'B', anchor: 'X' },
+    { type: 'hop_unobserved', on: 'B', anchor: 'X', kane: { finalState: {} } },
+    { type: 'plan', on: 'B', anchor: 'C' },
+    { type: 'hop_passed', on: 'B', anchor: 'C', landed: 'C', kane: { finalState: { landed_url: 'https://en.wikipedia.org/wiki/C' } } },
+    { type: 'race_end', reached: true, path: ['A', 'B', 'C'], hops: 2, refuted: 0, credits: 3 },
+  ];
+  writeFileSync(path.join(dir, 'events.ndjson'), `${ev.map((e) => JSON.stringify(e)).join('\n')}\n`);
+  const run = readRun(dir);
+  assert.equal(run.end.reached, true);
+  assert.deepEqual(run.end.path, ['A', 'B', 'C']);
+  assert.equal(run.steps[1].resume, 'B');
+  assert.equal(run.steps[1].res.type, 'hop_unobserved');
+  assert.equal(run.end.mismatches, 0);
+  const s = buildStory({ runDir: dir, gateFile: '/nonexistent', assets: mkdtempSync(path.join(os.tmpdir(), 'a-')) });
+  assert.equal(s.scenes.filter((x) => x.kind === 'hop')[1].result, 'unobserved');
+  assert.ok(s.term.some((l) => l.spans.some((sp) => sp[1] === '-- resumed at B --')));
+});
+
+test('readRun: landed page comes from Kane finalState, not the recorded guess', () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'story-mis-'));
+  const ev = [
+    { type: 'race_start', from: 'A', to: 'C' },
+    { type: 'plan', on: 'A', anchor: 'c' },
+    { type: 'hop_passed', on: 'A', anchor: 'c', landed: 'C', kane: { finalState: { url: 'https://en.wikipedia.org/wiki/Other_page', page_heading: 'Other page' } } },
+    { type: 'race_end', reached: true, path: ['A', 'C'], hops: 1, refuted: 0, credits: 1 },
+  ];
+  writeFileSync(path.join(dir, 'events.ndjson'), `${ev.map((e) => JSON.stringify(e)).join('\n')}\n`);
+  const run = readRun(dir);
+  assert.equal(run.steps[0].res.landed, 'Other page');
+  assert.equal(run.end.reached, false);
+  assert.equal(readHonesty(dir), null, 'no certificate: honesty scene skipped');
+  writeFileSync(path.join(dir, 'certificate.json'), JSON.stringify({ proven: false, author: { verdict: 'failed' } }));
+  assert.equal(readHonesty(dir).bad.res.claimed, 'C');
 });
