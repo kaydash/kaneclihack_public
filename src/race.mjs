@@ -19,8 +19,8 @@ export function hopObjective(fromUrl, anchor) {
   const a = anchor.replace(/"/g, "'");
   return [
     `Go to ${fromUrl}.`,
-    `In the main article text, find and click the link "${a}". Do not use search and do not type any URL.`,
-    "Then store the main page heading as 'landed' and store the current page URL as 'landed_url'.",
+    `In the main article text, click the link "${a}". Do not use search and do not type any URL.`,
+    "After the new article opens, store the current page URL as 'landed_url'.",
   ].join(' ');
 }
 
@@ -45,7 +45,7 @@ async function step(st, deps, log) {
   const base = { on: st.current, anchor: plan.anchor, expect: plan.expect, kane: slim(kane) };
   if (kane.verdict === 'passed') {
     const landedUrl = kane.finalState.landed_url || null;
-    const landed = kane.finalState.landed || titleFromUrl(landedUrl) || plan.expect;
+    const landed = titleFromUrl(landedUrl) || kane.finalState.landed || plan.expect;
     st.path.push(landed);
     st.current = landed;
     st.url = landedUrl && /wikipedia\.org\/wiki\//.test(landedUrl) ? landedUrl : wikiUrl(landed);

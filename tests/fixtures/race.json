@@ -2,14 +2,39 @@
   "from": "Kevin Bacon",
   "to": "Philosophy",
   "reached": true,
-  "path": ["Kevin Bacon", "Footloose (1984 film)", "Philosophy"],
+  "path": [
+    "Kevin Bacon",
+    "Footloose (1984 film)",
+    "Philosophy"
+  ],
   "credits": 40.5,
   "plannerUsd": 0.03,
   "hops": [
-    { "on": "Kevin Bacon", "anchor": "Footloose", "landed": "Footloose (1984 film)", "kane": { "durationS": 53.4 } },
-    { "on": "Footloose (1984 film)", "anchor": "Philosophy", "landed": "Philosophy", "kane": { "durationS": 41.2 } }
+    {
+      "on": "Kevin Bacon",
+      "anchor": "Footloose",
+      "landed": "Footloose (1984 film)",
+      "kane": {
+        "durationS": 53.4
+      },
+      "expect": "Footloose"
+    },
+    {
+      "on": "Footloose (1984 film)",
+      "anchor": "Philosophy",
+      "landed": "Philosophy",
+      "kane": {
+        "durationS": 41.2
+      },
+      "expect": "Philosophy"
+    }
   ],
   "refuted": [
-    { "on": "Kevin Bacon", "anchor": "Quantum chromodynamics", "reason": "The run was asked to click a link that is not present on the Kevin Bacon article.", "resultCode": 750 }
+    {
+      "on": "Kevin Bacon",
+      "anchor": "Quantum chromodynamics",
+      "reason": "The run was asked to click a link that is not present on the Kevin Bacon article.",
+      "resultCode": 750
+    }
   ]
 }
