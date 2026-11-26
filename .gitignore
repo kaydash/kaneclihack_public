@@ -1,41 +1,19 @@
-
-
+# secrets and local state
 .env
 .env.*
-!.env.example
 *.pem
 *.key
-*.p12
-*.pfx
-*.jks
-*.keystore
-id_rsa*
-id_ecdsa*
-id_ed25519*
-credentials.json
-*.tfstate
-*.tfstate.*
-.aws/
-.ssh/
 node_modules/
-.npmrc
-.netrc
-_netrc
-.pgpass
 .DS_Store
-Thumbs.db
-.gitignore.git-init.bak
-.*.init-dir-*/
 
 # hopproof runtime state
 .kane-loop/
 runs/
-.testmuai/evidence/
-
-# demo video build output
-video/out/
-.claude/settings.local.json
 .testmuai/*
 !.testmuai/tests/
 .testmuai/tests/*
 !.testmuai/tests/*_test.md
+
+# demo video build output
+video/out/
+.claude/settings.local.json
