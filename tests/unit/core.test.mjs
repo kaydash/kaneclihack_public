@@ -97,8 +97,8 @@ const SAMPLE = { from: 'A', to: 'C', reached: true, path: ['A', 'B', 'C'], credi
 
 test('certify objective walks every hop in order and asserts the target', () => {
   const o = routeObjective(SAMPLE);
-  assert.match(o, /1\) .*"B"; 2\) .*"C"/);
-  assert.match(o, /verify the main page heading is "C"/);
+  assert.match(o, /1\) .*"B" .*\/wiki\/B; 2\) .*"C" .*\/wiki\/C/);
+  assert.match(o, /Finally verify the current page URL ends with \/wiki\/C\./);
   assert.equal(testName(SAMPLE), 'route-a-to-c');
 });
 

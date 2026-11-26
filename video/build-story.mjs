@@ -92,15 +92,18 @@ export function readRun(runDir) {
   const steps = [];
   let plan = null;
   let resume = null;
+  let retry = null;
   for (const e of events) {
     if (e.type === 'race_resume') resume = e.page || '';
-    if (e.type === 'plan') plan = e;
+    if (e.type === 'plan') { plan = e; retry = null; }
+    else if (e.type === 'hop_inconclusive') retry = e; // Kane retries the same plan; the next hop_* event is the result
     else if (e.type?.startsWith('hop_')) {
       const res = e.type === 'hop_passed' ? { ...e, claimed: e.landed, landed: actualLanding(e) } : e;
       res.mismatch = e.type === 'hop_passed' && normT(res.landed) !== normT(e.landed);
-      steps.push({ plan: plan || { on: e.on, anchor: e.anchor }, res, resume });
+      steps.push({ plan: plan || { on: e.on, anchor: e.anchor }, res, resume, retry });
       plan = null;
       resume = null;
+      retry = null;
     }
   }
   const endEv = events.findLast((e) => e.type === 'race_end'); // a continued race logs several; the last is final
@@ -190,6 +193,10 @@ function addHop(tl, step, idx, dur, ctx, assets) {
   const imgFrom = infra ? null : extractShot(res.kane?.evidence, 'first', assets, `hop${idx + 1}-from.jpg`);
   tl.scene('hop', dur, { n: idx + 1, on: ctx.current, anchor: plan.anchor, route: plan.route || [], result: fail ? 'fail' : infra ? 'infra' : unobs ? 'unobserved' : 'pass', landed: res.landed || null, claimed: res.claimed || null, mismatch: Boolean(res.mismatch), oneLiner: res.kane?.oneLiner || res.kane?.reason || '', resultCode: res.kane?.resultCode ?? null, durationS: res.kane?.durationS ?? null, credits: r1(res.kane?.credits), img, imgFrom, walk: [2.6, walkEnd] });
   planLines(plan, ctx.current).forEach((l, i) => tl.line(t0 + [0.2, 1.6, 2.4][i] , l, i === 0 ? 1.2 : 0.3));
+  if (step.retry) {
+    const k = step.retry.kane || {};
+    tl.line(t0 + 2.6 + (walkEnd - 2.6) / 2, [S('kane', '[kane]'), S('', ' '), S('yellow', 'RETRY'), S('', ` Kane says the miss was its own (${k.oneLiner || 'automation misstep'}); retrying, not blaming the agent  `), meta(k)], 0.5);
+  }
   resultLines(res).forEach((l, i) => tl.line(t0 + walkEnd + i * 2.2, l, 0.5));
   tl.line(t0 + walkEnd + 0.6, []);
   const planCap = ctx.afterFail ? `With Kane's evidence in hand, the agent re-plans: click "${plan.anchor}".` : `The agent has never seen this page. From memory it picks a link: "${plan.anchor}".`;
@@ -252,15 +259,16 @@ function addCertify(tl, run, dur, assets) {
   const img = extractShot(c.replay?.evidence, 'last', assets, 'certify-replay.jpg') || extractShot(c.author?.evidence, 'last', assets, 'certify-author.jpg');
   const authorOk = c.author?.verdict === 'passed';
   const replayOk = c.replay ? c.replay.exitCode === 0 : null;
-  tl.scene('certify', dur, { hops: run.end.hops, testFile: c.testFile || null, authorOk, replayOk, proven: Boolean(c.proven), authorS: c.author?.durationS ?? null, replayS: c.replay?.durationS ?? null, img, marks: [4, 10, 16] });
+  tl.scene('certify', dur, { authorWhy: authorOk ? null : c.author?.oneLiner || c.author?.reason || null, authorVerdict: c.author?.verdict || null, hops: run.end.hops, testFile: c.testFile || null, authorOk, replayOk, proven: Boolean(c.proven), authorS: c.author?.durationS ?? null, replayS: c.replay?.durationS ?? null, img, marks: [4, 10, 16] });
   tl.line(t0 + 0.2, []);
   tl.line(t0 + 0.4, [S('kane', '[kane]'), S('', ` certifying: re-walking all ${run.end.hops} hops as one test, then replaying it with no LLM and no self-heal...`)], 1.2);
   const pf = (ok) => (ok === null ? S('dim', 'skipped') : ok ? S('green', 'PASS') : S('red', 'FAIL'));
   tl.line(t0 + 16, [S('kane', '[kane]'), S('', ' author run '), pf(authorOk), S('', '   deterministic replay '), pf(replayOk), S('', '   => '), S(c.proven ? 'green' : 'red', c.proven ? 'ROUTE PROVEN' : 'NOT PROVEN')], 0.6);
-  if (c.testFile) tl.line(t0 + 16.8, [S('dim', `test saved: ${c.testFile}`)]);
+  if (c.testFile && authorOk) tl.line(t0 + 16.8, [S('dim', `test saved: ${c.testFile}`)]);
   tl.caption(t0, t0 + 10, 'Certify: Kane re-walks the whole route as one test and saves it as a _test.md file.');
   tl.caption(t0 + 10, t0 + 16, 'Then it replays that test with no LLM and no self-heal. Same clicks, same result, or it fails.');
-  tl.caption(t0 + 16, t0 + dur, c.proven ? 'Green twice: the route is PROVEN.' : 'The replay did not match: the route is NOT proven, and the video says so.', c.proven ? 'ok' : 'alert');
+  const failMsg = authorOk ? 'The replay did not match, so the route is NOT PROVEN. We show that, not a green badge.' : 'The one-test re-walk did not pass, so the route is NOT PROVEN. We show that, not a green badge.';
+  tl.caption(t0 + 16, t0 + dur, c.proven ? 'Green twice: the route is PROVEN.' : failMsg, c.proven ? 'ok' : 'alert');
 }
 
 function addGate(tl, gate, dur, assets, runDir) {

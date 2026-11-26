@@ -7,16 +7,19 @@ import { KANE_BIN, parseNdjson, runKane, evidencePath } from './kane.mjs';
 import { wikiUrl } from './race.mjs';
 
 export function routeObjective(race) {
-  // Name each link by the article it must open (Kane can confuse look-alike link texts),
-  // and check the heading after every click so a different chain cannot certify.
+  // Check where each click really lands by URL after redirects (e.g. "Greek mathematics" ->
+  // /wiki/Ancient_Greek_mathematics). URL checks avoid Kane's visual heading reader, which twice
+  // compared against an unfilled placeholder in our runs.
   const steps = race.hops.map((h, i) => {
-    const path = new URL(h.landedUrl || wikiUrl(h.landed)).pathname;
-    return `${i + 1}) in the main article text click the link "${h.anchor.replace(/"/g, "'")}" that goes to ${path}, then verify the main page heading is "${h.landed.replace(/"/g, "'")}"`;
+    const urlPath = new URL(h.landedUrl || wikiUrl(h.landed)).pathname;
+    return `${i + 1}) in the main article text click the link "${h.anchor.replace(/"/g, "'")}" that leads to the "${h.landed.replace(/"/g, "'")}" article, then verify the current page URL ends with ${urlPath}`;
   });
+  const last = race.hops.at(-1);
+  const finalPath = new URL(last?.landedUrl || wikiUrl(race.to)).pathname;
   return [
     `Go to ${wikiUrl(race.from)}.`,
     `Without using search or typing URLs, do these steps in order: ${steps.join('; ')}.`,
-    `Finally verify the main page heading is "${race.to.replace(/"/g, "'")}".`,
+    `Finally verify the current page URL ends with ${finalPath}.`,
   ].join(' ');
 }
 

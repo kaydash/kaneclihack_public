@@ -200,8 +200,8 @@ const views = {
     const k = (ok) => (ok === null ? '<span class="k">SKIP</span>' : `<span class="k ${ok ? 'ok' : 'no'}">${ok ? 'PASS' : 'FAIL'}</span>`);
     const step = (on, badge, text) => `<div class="step ${on ? 'on' : ''}">${on ? badge : '<span class="k">...</span>'}<div>${text}</div></div>`;
     return { url: 'hopproof certify', html: `<div class="card"><h2>Certify the route</h2><div class="steps">
-      ${step(lt > m1, k(s.authorOk), `Kane re-walks all ${s.hops} hops as one test${s.authorS ? ` (${Math.round(s.authorS)} s)` : ''}`)}
-      ${step(lt > m1 + 3, '<span class="k ok">SAVED</span>', `<code>${esc(s.testFile || '_test.md')}</code>`)}
+      ${step(lt > m1, k(s.authorOk), `Kane re-walks all ${s.hops} hops as one test${s.authorS ? ` (${Math.round(s.authorS)} s)` : ''}${s.authorWhy ? `<div style="font:500 20px/1.35 var(--sans);color:#ffb4b4;margin-top:6px">${esc(s.authorWhy)}</div>` : ''}`)}
+      ${s.authorOk ? step(lt > m1 + 3, '<span class="k ok">SAVED</span>', `<code>${esc(s.testFile || '_test.md')}</code>`) : step(lt > m1 + 3, '<span class="k">NONE</span>', 'No green test to save')}
       ${step(lt > m2, k(s.replayOk), 'Replay with <code>--no-adaptive-heal</code>: no LLM, no self-heal')}
       </div>${lt > m3 ? `<div class="proven ${s.proven ? '' : 'no'}">${s.proven ? 'PROVEN' : 'NOT PROVEN'}</div>` : ''}</div>` };
   },

@@ -104,3 +104,19 @@ test('readRun: landed page comes from Kane finalState, not the recorded guess', 
   writeFileSync(path.join(dir, 'certificate.json'), JSON.stringify({ proven: false, author: { verdict: 'failed' } }));
   assert.equal(readHonesty(dir).bad.res.claimed, 'C');
 });
+
+test('readRun: hop_inconclusive is a retry marker on the same step, not a step of its own', () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'story-retry-'));
+  const ev = [
+    { type: 'race_start', from: 'A', to: 'B' },
+    { type: 'plan', on: 'A', anchor: 'B', why: 'w' },
+    { type: 'hop_inconclusive', on: 'A', anchor: 'B', kane: { oneLiner: 'clicked a look-alike' } },
+    { type: 'hop_passed', on: 'A', anchor: 'B', landed: 'B', kane: { finalState: { landed_url: 'https://en.wikipedia.org/wiki/B' } } },
+    { type: 'race_end', reached: true, path: ['A', 'B'], hops: 1, refuted: 0, credits: 2 },
+  ];
+  writeFileSync(path.join(dir, 'events.ndjson'), `${ev.map((e) => JSON.stringify(e)).join('\n')}\n`);
+  const run = readRun(dir);
+  assert.equal(run.steps.length, 1);
+  assert.equal(run.steps[0].plan.why, 'w');
+  assert.equal(run.steps[0].retry.kane.oneLiner, 'clicked a look-alike');
+});
