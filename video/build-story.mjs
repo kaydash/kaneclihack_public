@@ -264,14 +264,26 @@ function addRaceEnd(tl, run) {
   else tl.caption(t0, t0 + D.raceEnd, e.reached ? `Reached ${run.to} in ${e.hops} hops. Every hop was clicked by Kane in a real browser.` : `The agent stopped before ${run.to}. Kane still logged proof for every hop.`, e.reached ? 'ok' : '');
 }
 
+/** One honest line about earlier certify attempts, from Kane's own triage of each. */
+export function attemptNote(certs) {
+  if (!certs.length) return null;
+  const label = { agent_misstep: "Kane's own misclick", config_issue: 'placeholder asserts' };
+  const v = certs.map((c) => c?.author?.kaneVerdict || c?.author?.runEnd?.verdict || {});
+  const range = certs.length === 1 ? 'Attempt 1' : `Attempts 1-${certs.length}`;
+  if (!v.every((x) => x.family === 'automation_bug')) return `${range} did not pass.`;
+  const why = [...new Set(v.map((x) => label[x.category] || 'Kane-side issues'))].join(' and ');
+  return `${range} failed on ${why} (Kane's own triage).`;
+}
+
 function addCertify(tl, run, dur, assets, runDir) {
   const c = run.cert;
   const t0 = tl.t;
   const img = extractShot(c.replay?.evidence, 'last', assets, 'certify-replay.jpg') || extractShot(c.author?.evidence, 'last', assets, 'certify-author.jpg');
   const authorOk = c.author?.verdict === 'passed';
   const replayOk = c.replay ? c.replay.exitCode === 0 : null;
-  const prior = readdirSync(runDir).filter((f) => /^certificate\.attempt\d+\.json$/.test(f)).length;
-  tl.scene('certify', dur, { attempt: prior ? prior + 1 : null, authorWhy: authorOk ? null : c.author?.oneLiner || c.author?.reason || null, authorVerdict: c.author?.verdict || null, hops: run.end.hops, testFile: c.testFile || null, authorOk, replayOk, proven: Boolean(c.proven), authorS: c.author?.durationS ?? null, replayS: c.replay?.durationS ?? null, img, marks: [4, 10, 16] });
+  const priorFiles = readdirSync(runDir).filter((f) => /^certificate\.attempt\d+\.json$/.test(f));
+  const prior = priorFiles.length;
+  tl.scene('certify', dur, { attempt: prior ? prior + 1 : null, attemptNote: attemptNote(priorFiles.map((f) => readJson(path.join(runDir, f)))), authorWhy: authorOk ? null : c.author?.oneLiner || c.author?.reason || null, authorVerdict: c.author?.verdict || null, hops: run.end.hops, testFile: c.testFile || null, authorOk, replayOk, proven: Boolean(c.proven), authorS: c.author?.durationS ?? null, replayS: c.replay?.durationS ?? null, img, marks: [4, 10, 16] });
   tl.line(t0 + 0.2, []);
   tl.line(t0 + 0.4, [S('kane', '[kane]'), S('', ` certifying: re-walking all ${run.end.hops} hops as one test, then replaying it with no LLM and no self-heal...`)], 1.2);
   const pf = (ok) => (ok === null ? S('dim', 'skipped') : ok ? S('green', 'PASS') : S('red', 'FAIL'));

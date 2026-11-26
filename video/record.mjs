@@ -8,7 +8,7 @@
 //            recorder drops/lags frames under CPU load, so timing can drift by seconds.
 import { createServer } from 'node:http';
 import { execSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -115,9 +115,9 @@ async function main(argv) {
   if (storyRel.startsWith('..')) { console.error('story.json must live under video/'); return 2; }
   const total = JSON.parse(readFileSync(storyPath, 'utf8')).meta.total;
   mkdirSync(path.dirname(out), { recursive: true });
-  const tmp = path.join(HERE, 'out', '.rec');
-  rmSync(tmp, { recursive: true, force: true });
-  mkdirSync(tmp, { recursive: true });
+  // Per-run scratch dir, so two renders at once cannot delete each other's segments.
+  mkdirSync(path.join(HERE, 'out'), { recursive: true });
+  const tmp = mkdtempSync(path.join(HERE, 'out', '.rec-'));
   const server = await serve(HERE);
   const url = `http://127.0.0.1:${server.address().port}/player.html?story=${encodeURIComponent(storyRel)}`;
   const { chromium } = await loadPlaywright();
@@ -129,7 +129,7 @@ async function main(argv) {
   } finally {
     await browser.close();
     server.close();
-    for (const f of existsSync(tmp) ? readdirSync(tmp) : []) rmSync(path.join(tmp, f), { force: true });
+    rmSync(tmp, { recursive: true, force: true });
   }
   console.log(`done: ${out}`);
   return 0;
