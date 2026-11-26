@@ -12,7 +12,17 @@ agent (Claude, never sees the page)  ──plan "click X"──▶  Kane CLI (re
 
 When the target is reached, Kane **certifies** the route: it re-walks every hop as a single test, saves it as a `_test.md`, and replays it with `--no-adaptive-heal` (no LLM, no self-healing). Green twice = proven.
 
-<!-- demo-links -->
+**Demo video:** <!-- video-url -->
+
+## Recorded runs
+
+| Run | Result | Hallucinations Kane caught | Route certificate |
+|---|---|---|---|
+| [Lernaean Hydra -> Software bug](docs/kane-runs/lernaean-hydra-to-software-bug/report.md) | REACHED, 8 hops | 1 (`"software bugs"` on *Software engineering*; the same words pass one page later on *Software testing*) | **PROVEN**: authored green, then `testmd run --no-adaptive-heal` green. Attempt 4; attempts 1-3 kept with Kane's own triage |
+| [Kevin Bacon -> Philosophy (v1, recorded wrong)](docs/kane-runs/kevin-bacon-to-philosophy-v1-recorded-wrong/report.md) | Recorded as REACHED by our buggy v1; Kane observed **NOT REACHED** | 3 | Refused by Kane ("reached Quietism") |
+
+Replay any of them without an account: `node bin/hopproof.mjs replay docs/kane-runs/lernaean-hydra-to-software-bug`
+
 
 ## For judges
 
