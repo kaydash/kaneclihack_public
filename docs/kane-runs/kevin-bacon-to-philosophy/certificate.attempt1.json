@@ -15,9 +15,9 @@
     "durationS": 266.8,
     "credits": 27.88575,
     "testUrl": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BZAVHV6Y71C82CN5B0WMVS/dashboard/share/US_RFP6O2T9SOPS422JORJ8895F6IAQGZIAYMBX4RH9R9PBCRT9FV69JLV6EMOTNEXK?type=summary&agentView=true&fqdn=summary-page",
-    "sessionDir": "~/.testmuai/kaneai/sessions/30fbc772-af0b-451b-bc7b-8f2a1d1ef537",
-    "evidence": "~/.testmuai/kaneai/sessions/30fbc772-af0b-451b-bc7b-8f2a1d1ef537/evidence/51c6885d-2a49-43c2-a6cf-8125b227a783.evidence",
-    "stderrTail": "Skill update available: not installed → 0.1.4 — run `kane-cli install skill`\nRunning on: Desktop · Chrome\nevidence: 1 status_disagrees advisory(ies) — self-explained by triaged failure record(s)\nevidence: view locally with `kane-cli evidence serve /home/kane/.testmuai/kaneai/sessions/30fbc772-af0b-451b-bc7b-8f2a1d1ef537/evidence/51c6885d-2a49-43c2-a6cf-8125b227a783.evidence`",
+    "sessionDir": null,
+    "evidence": "51c6885d-2a49-43c2-a6cf-8125b227a783.evidence",
+    "stderrTail": "Skill update available: not installed \u2192 0.1.4 \u2014 run `kane-cli install skill`\nRunning on: Desktop \u00b7 Chrome\nevidence: 1 status_disagrees advisory(ies) \u2014 self-explained by triaged failure record(s)\nevidence: view locally with `kane-cli evidence serve /home/kane/.testmuai/kaneai/sessions/30fbc772-af0b-451b-bc7b-8f2a1d1ef537/evidence/51c6885d-2a49-43c2-a6cf-8125b227a783.evidence`",
     "kaneVerdict": {
       "confirmed": false,
       "status": "broken",
@@ -68,8 +68,8 @@
         "pointer": "(failed) The run reached Liberty, but the required Political philosophy link was not available in the main article text."
       },
       "credits_consumed": 27.88575,
-      "session_dir": "/home/kane/.testmuai/kaneai/sessions/30fbc772-af0b-451b-bc7b-8f2a1d1ef537",
-      "run_dir": "/home/kane/.testmuai/kaneai/sessions/30fbc772-af0b-451b-bc7b-8f2a1d1ef537/runs/0",
+      "session_dir": "30fbc772-af0b-451b-bc7b-8f2a1d1ef537",
+      "run_dir": "0",
       "result_code": 750,
       "reason_code": "assertion_error.step_not_achievable",
       "per_flow_metadata": [
