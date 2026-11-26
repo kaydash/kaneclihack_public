@@ -103,6 +103,14 @@ async function recordFrames(browser, url, total, out, fps, workers, tmp) {
   await ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', out]).done;
 }
 
+/** Place each narration clip at its scene time and mux as AAC; video stream is copied. */
+export function muxArgs(silent, audio, total, out, root = HERE) {
+  const inputs = audio.flatMap((a) => ['-i', path.resolve(root, a.file)]);
+  const chains = audio.map((a, i) => `[${i + 1}:a]aresample=48000,adelay=${Math.round(a.t * 1000)}:all=1[a${i}]`);
+  const mix = `${audio.map((_, i) => `[a${i}]`).join('')}amix=inputs=${audio.length}:duration=longest:normalize=0,apad[aout]`;
+  return ['-i', silent, ...inputs, '-filter_complex', [...chains, mix].join(';'), '-map', '0:v', '-map', '[aout]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-t', String(total), '-movflags', '+faststart', out];
+}
+
 async function main(argv) {
   const args = argv.slice(2);
   const storyPath = path.resolve(flag(args, '--story', path.join(HERE, 'out', 'story.json')));
@@ -113,7 +121,9 @@ async function main(argv) {
   if (!existsSync(storyPath)) { console.error(`no story at ${storyPath}; run node video/build-story.mjs <runDir> first`); return 2; }
   const storyRel = path.relative(HERE, storyPath).split(path.sep).join('/');
   if (storyRel.startsWith('..')) { console.error('story.json must live under video/'); return 2; }
-  const total = JSON.parse(readFileSync(storyPath, 'utf8')).meta.total;
+  const story = JSON.parse(readFileSync(storyPath, 'utf8'));
+  const total = story.meta.total;
+  const audio = story.audio || [];
   mkdirSync(path.dirname(out), { recursive: true });
   // Per-run scratch dir, so two renders at once cannot delete each other's segments.
   mkdirSync(path.join(HERE, 'out'), { recursive: true });
@@ -123,9 +133,14 @@ async function main(argv) {
   const { chromium } = await loadPlaywright();
   const browser = await chromium.launch({ args: ['--force-color-profile=srgb', '--hide-scrollbars'] });
   console.log(`recording ${total}s (${mode}) -> ${out}`);
+  const videoOut = audio.length ? path.join(tmp, 'silent.mp4') : out;
   try {
-    if (mode === 'frames') await recordFrames(browser, url, total, out, fps, workers, tmp);
-    else await recordRealtime(browser, url, total, out, tmp);
+    if (mode === 'frames') await recordFrames(browser, url, total, videoOut, fps, workers, tmp);
+    else await recordRealtime(browser, url, total, videoOut, tmp);
+    if (audio.length) {
+      console.log(`muxing ${audio.length} narration clips (AAC)`);
+      await ffmpeg(muxArgs(videoOut, audio, total, out)).done;
+    }
   } finally {
     await browser.close();
     server.close();
@@ -135,4 +150,4 @@ async function main(argv) {
   return 0;
 }
 
-main(process.argv).then((c) => { process.exitCode = c; }, (e) => { console.error(e); process.exitCode = 1; });
+if (import.meta.url === `file://${process.argv[1]}`) main(process.argv).then((c) => { process.exitCode = c; }, (e) => { console.error(e); process.exitCode = 1; });

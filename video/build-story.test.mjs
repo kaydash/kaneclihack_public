@@ -147,3 +147,60 @@ test('buildStory: echo beat, planted-bug gate scene, and --no-cert', () => {
   assert.ok(s.captions.some((c) => c.text.startsWith('Same words, different page')));
   assert.ok(s.meta.total <= 195);
 });
+
+test('narration: scripts use the scene facts, SRT parses, short cues group', async () => {
+  const { narrationFor, parseSrt, groupCues } = await import('./narration.mjs');
+  const scenes = [
+    { kind: 'hop', on: 'A', anchor: 'B', result: 'pass', landed: 'B' },
+    { kind: 'hop', on: 'B', anchor: 'x', result: 'fail' },
+    { kind: 'raceEnd', reached: true, path: ['A', 'B', 'C'], refutedAnchors: [{ on: 'B', anchor: 'x' }] },
+    { kind: 'numbers', hops: 2, refuted: 1, proven: true },
+  ];
+  const n = narrationFor(scenes);
+  assert.equal(n.length, 4);
+  assert.match(n[0].text, /"B"/);
+  assert.equal(n[1].reveal, 1);
+  assert.match(n[2].text, /Reached C in two hops, with one invented link/);
+  assert.match(n[3].text, /^Two hops walked by Kane, one hallucination caught, and the route is proven\./);
+  for (const x of n) for (const s of x.sentences) assert.ok(!/\.\s+\S/.test(s), `one sentence per entry: ${s}`);
+  const cues = parseSrt('1\n00:00:00,050 --> 00:00:02,010\nFirst one.\n\n2\n00:00:02,010 --> 00:00:07,693\nSecond, longer sentence here.\n');
+  assert.deepEqual(cues.map((c) => [c.start, c.text]), [[0.05, 'First one.'], [2.01, 'Second, longer sentence here.']]);
+  assert.equal(groupCues(cues).length, 1, 'a short first cue merges with the next');
+});
+
+test('buildStory with voices: each scene ends >= 0.6 s after its voice, voices never overlap, captions = narration', () => {
+  const dir = fakeRun({ cert: true });
+  const assets = mkdtempSync(path.join(os.tmpdir(), 'v-'));
+  const pass1 = buildStory({ runDir: dir, gateFile: '/nonexistent', assets });
+  const voices = {};
+  for (const n of pass1.narration) { // fake TTS: 0.07 s per character, one cue per sentence
+    let t = 0.05;
+    const cues = n.sentences.map((text) => { const c = { start: t, end: t + text.length * 0.07, text }; t = c.end; return c; });
+    voices[n.key] = { file: `tts/${n.key}.mp3`, dur: t + 0.05, cues, sentences: n.sentences, reveal: n.reveal ?? null, marks: n.marks ?? null };
+  }
+  const s = buildStory({ runDir: dir, gateFile: '/nonexistent', assets, voices });
+  assert.equal(s.audio.length, s.scenes.length);
+  for (const a of s.audio) {
+    const sc = s.scenes[a.scene];
+    assert.ok(a.t >= sc.t0, 'voice starts inside its scene');
+    assert.ok(sc.t0 + sc.dur - (a.t + a.dur) >= 0.6 - 1e-6, `${sc.kind}: tail ${sc.t0 + sc.dur - a.t - a.dur}`);
+  }
+  for (let i = 1; i < s.audio.length; i += 1) assert.ok(s.audio[i].t >= s.audio[i - 1].t + s.audio[i - 1].dur + 0.6 - 1e-6);
+  const spoken = s.narration.flatMap((n) => n.sentences).join(' ');
+  for (const c of s.captions) assert.ok(spoken.includes(c.text), `caption is narration: ${c.text}`);
+  const hop = s.scenes.find((x) => x.kind === 'hop' && x.result === 'fail');
+  const v = voices[String(s.scenes.indexOf(hop))];
+  const a = s.audio.find((x) => x.scene === s.scenes.indexOf(hop));
+  assert.ok(Math.abs(hop.t0 + hop.walk[1] - (a.t + v.cues[v.reveal].start)) < 0.11, 'FAIL appears as the result sentence starts');
+});
+
+test('muxArgs: one delayed input per clip, video copied, AAC out', async () => {
+  const { muxArgs } = await import('./record.mjs');
+  const args = muxArgs('/s.mp4', [{ t: 0.3, file: 'out/tts/a.mp3' }, { t: 8.1, file: 'out/tts/b.mp3' }], 20, '/o.mp4', '/root');
+  assert.deepEqual(args.slice(0, 6), ['-i', '/s.mp4', '-i', '/root/out/tts/a.mp3', '-i', '/root/out/tts/b.mp3']);
+  const fc = args[args.indexOf('-filter_complex') + 1];
+  assert.match(fc, /adelay=300:all=1/);
+  assert.match(fc, /adelay=8100:all=1/);
+  assert.match(fc, /amix=inputs=2/);
+  assert.ok(args.includes('aac') && args.includes('copy'));
+});
