@@ -120,3 +120,30 @@ test('readRun: hop_inconclusive is a retry marker on the same step, not a step o
   assert.equal(run.steps[0].plan.why, 'w');
   assert.equal(run.steps[0].retry.kane.oneLiner, 'clicked a look-alike');
 });
+
+test('buildStory: echo beat, planted-bug gate scene, and --no-cert', () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'story-echo-'));
+  const fsOk = (t) => ({ finalState: { landed_url: `https://en.wikipedia.org/wiki/${t}` } });
+  const ev = [
+    { type: 'race_start', from: 'A', to: 'C' },
+    { type: 'plan', on: 'A', anchor: 'bugs' },
+    { type: 'hop_refuted', on: 'A', anchor: 'bugs', kane: { oneLiner: 'no' } },
+    { type: 'plan', on: 'A', anchor: 'B' },
+    { type: 'hop_passed', on: 'A', anchor: 'B', landed: 'B', kane: fsOk('B') },
+    { type: 'plan', on: 'B', anchor: 'bugs' },
+    { type: 'hop_passed', on: 'B', anchor: 'bugs', landed: 'C', kane: fsOk('C') },
+    { type: 'race_end', reached: true, path: ['A', 'B', 'C'], hops: 2, refuted: 1, credits: 3 },
+  ];
+  writeFileSync(path.join(dir, 'events.ndjson'), `${ev.map((e) => JSON.stringify(e)).join('\n')}\n`);
+  writeFileSync(path.join(dir, 'certificate.json'), JSON.stringify({ proven: true, author: { verdict: 'passed' }, replay: { exitCode: 0 } }));
+  const assets = mkdtempSync(path.join(os.tmpdir(), 'a-'));
+  const selftestFile = path.join(assets, 'selftest.ndjson');
+  writeFileSync(selftestFile, [{ kind: 'mutant', planted: 'drop last hop', gateExit: 2, verdict: 'refuted', kane: 'only one path entry' }, { kind: 'real', gateExit: 0, verdict: 'passed' }].map((e) => JSON.stringify(e)).join('\n'));
+  const s = buildStory({ runDir: dir, gateFile: '/nonexistent', assets, selftestFile, noCert: true });
+  assert.equal(s.scenes.some((x) => x.kind === 'certify'), false, '--no-cert ignores certificate.json');
+  const gate = s.scenes.find((x) => x.kind === 'gate');
+  assert.equal(gate.tests[0].kind, 'mutant');
+  assert.ok(s.captions.some((c) => c.text.includes('planted a bug')));
+  assert.ok(s.captions.some((c) => c.text.startsWith('Same words, different page')));
+  assert.ok(s.meta.total <= 195);
+});
