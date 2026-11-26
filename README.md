@@ -20,6 +20,7 @@ When the target is reached, Kane **certifies** the route: it re-walks every hop 
 |---|---|---|---|
 | [Lernaean Hydra -> Software bug](docs/kane-runs/lernaean-hydra-to-software-bug/report.md) | REACHED, 8 hops | 1 (`"software bugs"` on *Software engineering*; the same words pass one page later on *Software testing*) | **PROVEN**: authored green, then `testmd run --no-adaptive-heal` green. Attempt 4; attempts 1-3 kept with Kane's own triage |
 | [Kevin Bacon -> Philosophy (v1, recorded wrong)](docs/kane-runs/kevin-bacon-to-philosophy-v1-recorded-wrong/report.md) | Recorded as REACHED by our buggy v1; Kane observed **NOT REACHED** | 3 | Refused by Kane ("reached Quietism") |
+| [Kevin Bacon -> Philosophy (v2)](docs/kane-runs/kevin-bacon-to-philosophy/report.md) | REACHED, 6 hops; `audit`: 0 mismatches with what Kane observed | 4 (`"philosophy"` on *Kevin Bacon*, `"philosopher"` on *Philadelphia* and *Liberty*, `"free will"` on *Liberty*) | **NOT PROVEN**, 2 attempts. Kane passed the *Liberty* -> *Political philosophy* hop during the race, then on both re-walks reported that link absent and triaged it as its own `state_transition_bug`. Kept as-is; we do not count it as proven |
 
 Replay any of them without an account: `node bin/hopproof.mjs replay docs/kane-runs/lernaean-hydra-to-software-bug`
 

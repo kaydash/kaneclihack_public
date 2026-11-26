@@ -1,0 +1,126 @@
+{
+  "name": "route-kevin-bacon-to-philosophy",
+  "testFile": ".testmuai/tests/route-kevin-bacon-to-philosophy_test.md",
+  "objective": "Go to https://en.wikipedia.org/wiki/Kevin_Bacon. Without using search or typing URLs, do these steps in order: 1) in the main article text click the link whose href is /wiki/Philadelphia (its text contains \"Philadelphia\"); 2) in the main article text click the link whose href is /wiki/American_Revolution (its text contains \"American Revolution\"); 3) in the main article text click the link whose href is /wiki/Republicanism_in_the_United_States (its text contains \"republicanism\"); 4) in the main article text click the link whose href is /wiki/Liberty (its text contains \"liberty\"); 5) in the main article text click the link whose href is /wiki/Political_philosophy (its text contains \"political philosophy\"); 6) in the main article text click the link whose href is /wiki/Philosophy (its text contains \"philosophy\"). After the last click, store the current page URL as 'final_url'.",
+  "author": {
+    "objective": "Go to https://en.wikipedia.org/wiki/Kevin_Bacon. Without using search or typing URLs, do these steps in order: 1) in the main article text click the link whose href is /wiki/Philadelphia (its text contains \"Philadelphia\"); 2) in the main article text click the link whose href is /wiki/American_Revolution (its text contains \"American Revolution\"); 3) in the main article text click the link whose href is /wiki/Republicanism_in_the_United_States (its text contains \"republicanism\"); 4) in the main article text click the link whose href is /wiki/Liberty (its text contains \"liberty\"); 5) in the main article text click the link whose href is /wiki/Political_philosophy (its text contains \"political philosophy\"); 6) in the main article text click the link whose href is /wiki/Philosophy (its text contains \"philosophy\"). After the last click, store the current page URL as 'final_url'.",
+    "exitCode": 1,
+    "verdict": "refuted",
+    "status": "failed",
+    "oneLiner": "The run reached the Liberty article successfully, but the next link required by the test was not present there.",
+    "summary": "The test path assumes that the Liberty article contains a main-text link to Political philosophy. That article content was not in the expected state, so the required next click could not be made.\nUpdate the test route to use a currently available in-article link sequence, or keep a controlled snapshot of the articles used by the test.",
+    "reason": "Checked all main-content links; no link to /wiki/Political_philosophy exists on the Liberty page.",
+    "resultCode": 750,
+    "finalState": {},
+    "durationS": 215.9,
+    "credits": 29.216160000000002,
+    "testUrl": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8C0GDKGM46Y3M6CQW24CCXA/dashboard/share/US_JDVAG2PI00FWKZ4PJ83VI0B3HQ80ZZT2G52IJ9EJCOS97OODB3D10JKUATP0SEXS?type=summary&agentView=true&fqdn=summary-page",
+    "sessionDir": "~/.testmuai/kaneai/sessions/ef3e0f79-596d-4ae7-92d9-422cb0e928f8",
+    "evidence": "b8c0723c-758b-4854-a89b-b5fa7de52ea2.evidence",
+    "stderrTail": "Skill update available: not installed → 0.1.4 — run `kane-cli install skill`\nRunning on: Desktop · Chrome\nevidence: 1 status_disagrees advisory(ies) — self-explained by triaged failure record(s)\nevidence: view locally with `kane-cli evidence serve ~/.testmuai/kaneai/sessions/ef3e0f79-596d-4ae7-92d9-422cb0e928f8/evidence/b8c0723c-758b-4854-a89b-b5fa7de52ea2.evidence`",
+    "kaneVerdict": {
+      "confirmed": false,
+      "status": "broken",
+      "family": "automation_bug",
+      "category": "state_transition_bug",
+      "category_proposal": "",
+      "severity": "minor",
+      "root_cause": "The test path assumes that the Liberty article contains a main-text link to Political philosophy. That article content was not in the expected state, so the required next click could not be made.",
+      "agent_fault_assessment": "The agent did not cause the outcome. It followed the required link sequence through Philadelphia, American Revolution, Republicanism in the United States, and Liberty, with successful page loads at each step. The failure came from the test's unsupported assumption about the next page's current content, not from a wrong click or premature action.",
+      "bug_title": "Required Political philosophy link is absent from the Liberty article",
+      "signals": [],
+      "confidence": 0.93,
+      "suggestion": "Update the test route to use a currently available in-article link sequence, or keep a controlled snapshot of the articles used by the test.",
+      "one_liner": "The run reached the Liberty article successfully, but the next link required by the test was not present there.",
+      "relevant_steps": [
+        0,
+        3,
+        4,
+        6,
+        7
+      ],
+      "culprit_step": "0-8",
+      "credits_consumed": 4.2423,
+      "known_bug_id": "",
+      "category_name": "",
+      "mode": "terminal"
+    },
+    "runEnd": {
+      "type": "run_end",
+      "status": "failed",
+      "summary": "The test path assumes that the Liberty article contains a main-text link to Political philosophy. That article content was not in the expected state, so the required next click could not be made.\nUpdate the test route to use a currently available in-article link sequence, or keep a controlled snapshot of the articles used by the test.",
+      "one_liner": "The run reached the Liberty article successfully, but the next link required by the test was not present there.",
+      "final_state": {},
+      "reason": "Checked all main-content links; no link to /wiki/Political_philosophy exists on the Liberty page.",
+      "duration": 215.9,
+      "bifurcated": false,
+      "total_runs": 1,
+      "context": {
+        "memory": {},
+        "variables": {
+          "final_url": {
+            "syntax": "{{final_url}}",
+            "value": "",
+            "type": "text",
+            "secret": false,
+            "source": "runtime"
+          }
+        },
+        "pointer": "(failed) The run reached the Liberty article successfully, but the next link required by the test was not present there."
+      },
+      "credits_consumed": 29.216160000000002,
+      "session_dir": "~/.testmuai/kaneai/sessions/ef3e0f79-596d-4ae7-92d9-422cb0e928f8",
+      "run_dir": "~/.testmuai/kaneai/sessions/ef3e0f79-596d-4ae7-92d9-422cb0e928f8/runs/0",
+      "result_code": 750,
+      "reason_code": "assertion_error.step_not_achievable",
+      "per_flow_metadata": [
+        {
+          "result_code": "750",
+          "reason_code": "assertion_error.step_not_achievable",
+          "error_message": "Checked all main-content links; no link to /wiki/Political_philosophy exists on the Liberty page.",
+          "summary": "The test path assumes that the Liberty article contains a main-text link to Political philosophy. That article content was not in the expected state, so the required next click could not be made.\nUpdate the test route to use a currently available in-article link sequence, or keep a controlled snapshot of the articles used by the test.",
+          "one_liner": "The run reached the Liberty article successfully, but the next link required by the test was not present there.",
+          "credits_consumed": 29.216160000000002
+        }
+      ],
+      "run_id": "run-0",
+      "verdict": {
+        "confirmed": false,
+        "status": "broken",
+        "family": "automation_bug",
+        "category": "state_transition_bug",
+        "category_proposal": "",
+        "severity": "minor",
+        "root_cause": "The test path assumes that the Liberty article contains a main-text link to Political philosophy. That article content was not in the expected state, so the required next click could not be made.",
+        "agent_fault_assessment": "The agent did not cause the outcome. It followed the required link sequence through Philadelphia, American Revolution, Republicanism in the United States, and Liberty, with successful page loads at each step. The failure came from the test's unsupported assumption about the next page's current content, not from a wrong click or premature action.",
+        "bug_title": "Required Political philosophy link is absent from the Liberty article",
+        "signals": [],
+        "confidence": 0.93,
+        "suggestion": "Update the test route to use a currently available in-article link sequence, or keep a controlled snapshot of the articles used by the test.",
+        "one_liner": "The run reached the Liberty article successfully, but the next link required by the test was not present there.",
+        "relevant_steps": [
+          0,
+          3,
+          4,
+          6,
+          7
+        ],
+        "culprit_step": "0-8",
+        "credits_consumed": 4.2423,
+        "known_bug_id": "",
+        "category_name": "",
+        "mode": "terminal"
+      },
+      "test_url": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8C0GDKGM46Y3M6CQW24CCXA/dashboard/share/US_JDVAG2PI00FWKZ4PJ83VI0B3HQ80ZZT2G52IJ9EJCOS97OODB3D10JKUATP0SEXS?type=summary&agentView=true&fqdn=summary-page",
+      "coverage": {
+        "status": "skipped"
+      },
+      "v": 1,
+      "ts": "2026-11-26T13:29:25.836Z"
+    }
+  },
+  "finalTitle": null,
+  "landedOnTarget": false,
+  "replay": null,
+  "proven": false
+}

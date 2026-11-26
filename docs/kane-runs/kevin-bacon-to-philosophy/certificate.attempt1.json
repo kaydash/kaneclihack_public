@@ -1,0 +1,124 @@
+{
+  "name": "route-kevin-bacon-to-philosophy",
+  "testFile": ".testmuai/tests/route-kevin-bacon-to-philosophy_test.md",
+  "objective": "Go to https://en.wikipedia.org/wiki/Kevin_Bacon. Without using search or typing URLs, do these steps in order: 1) in the main article text click the link whose href is /wiki/Philadelphia (its text contains \"Philadelphia\"); 2) in the main article text click the link whose href is /wiki/American_Revolution (its text contains \"American Revolution\"); 3) in the main article text click the link whose href is /wiki/Republicanism_in_the_United_States (its text contains \"republicanism\"); 4) in the main article text click the link whose href is /wiki/Liberty (its text contains \"liberty\"); 5) in the main article text click the link whose href is /wiki/Political_philosophy (its text contains \"political philosophy\"); 6) in the main article text click the link whose href is /wiki/Philosophy (its text contains \"philosophy\"). After the last click, store the current page URL as 'final_url'.",
+  "author": {
+    "objective": "Go to https://en.wikipedia.org/wiki/Kevin_Bacon. Without using search or typing URLs, do these steps in order: 1) in the main article text click the link whose href is /wiki/Philadelphia (its text contains \"Philadelphia\"); 2) in the main article text click the link whose href is /wiki/American_Revolution (its text contains \"American Revolution\"); 3) in the main article text click the link whose href is /wiki/Republicanism_in_the_United_States (its text contains \"republicanism\"); 4) in the main article text click the link whose href is /wiki/Liberty (its text contains \"liberty\"); 5) in the main article text click the link whose href is /wiki/Political_philosophy (its text contains \"political philosophy\"); 6) in the main article text click the link whose href is /wiki/Philosophy (its text contains \"philosophy\"). After the last click, store the current page URL as 'final_url'.",
+    "exitCode": 1,
+    "verdict": "refuted",
+    "status": "failed",
+    "oneLiner": "The run reached Liberty, but the required Political philosophy link was not available in the main article text.",
+    "summary": "The test expected the Liberty page to contain a specific main-article link, but that page content was not in the expected state. The only matching link found was outside the allowed article text.\nUpdate the navigation task to use a currently present main-article link, or refresh the expected Wikipedia page content before rerunning.",
+    "reason": "No main-article link to /wiki/Political_philosophy exists; only an unrelated category link was found.",
+    "resultCode": 750,
+    "finalState": {},
+    "durationS": 266.8,
+    "credits": 27.88575,
+    "testUrl": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BZAVHV6Y71C82CN5B0WMVS/dashboard/share/US_RFP6O2T9SOPS422JORJ8895F6IAQGZIAYMBX4RH9R9PBCRT9FV69JLV6EMOTNEXK?type=summary&agentView=true&fqdn=summary-page",
+    "sessionDir": "~/.testmuai/kaneai/sessions/30fbc772-af0b-451b-bc7b-8f2a1d1ef537",
+    "evidence": "~/.testmuai/kaneai/sessions/30fbc772-af0b-451b-bc7b-8f2a1d1ef537/evidence/51c6885d-2a49-43c2-a6cf-8125b227a783.evidence",
+    "stderrTail": "Skill update available: not installed → 0.1.4 — run `kane-cli install skill`\nRunning on: Desktop · Chrome\nevidence: 1 status_disagrees advisory(ies) — self-explained by triaged failure record(s)\nevidence: view locally with `kane-cli evidence serve /home/kane/.testmuai/kaneai/sessions/30fbc772-af0b-451b-bc7b-8f2a1d1ef537/evidence/51c6885d-2a49-43c2-a6cf-8125b227a783.evidence`",
+    "kaneVerdict": {
+      "confirmed": false,
+      "status": "broken",
+      "family": "automation_bug",
+      "category": "state_transition_bug",
+      "category_proposal": "",
+      "severity": "minor",
+      "root_cause": "The test expected the Liberty page to contain a specific main-article link, but that page content was not in the expected state. The only matching link found was outside the allowed article text.",
+      "agent_fault_assessment": "The agent followed the required link sequence successfully through Liberty. It did not cause the failure: the next required target was absent from the Liberty article's main text, so there was no valid element for it to click.",
+      "bug_title": "Expected Political philosophy article link absent from Liberty main text",
+      "signals": [],
+      "confidence": 0.93,
+      "suggestion": "Update the navigation task to use a currently present main-article link, or refresh the expected Wikipedia page content before rerunning.",
+      "one_liner": "The run reached Liberty, but the required Political philosophy link was not available in the main article text.",
+      "relevant_steps": [
+        3,
+        4,
+        6,
+        7
+      ],
+      "culprit_step": "0-8",
+      "credits_consumed": 4.8958,
+      "known_bug_id": "",
+      "category_name": "",
+      "mode": "terminal"
+    },
+    "runEnd": {
+      "type": "run_end",
+      "status": "failed",
+      "summary": "The test expected the Liberty page to contain a specific main-article link, but that page content was not in the expected state. The only matching link found was outside the allowed article text.\nUpdate the navigation task to use a currently present main-article link, or refresh the expected Wikipedia page content before rerunning.",
+      "one_liner": "The run reached Liberty, but the required Political philosophy link was not available in the main article text.",
+      "final_state": {},
+      "reason": "No main-article link to /wiki/Political_philosophy exists; only an unrelated category link was found.",
+      "duration": 266.8,
+      "bifurcated": false,
+      "total_runs": 1,
+      "context": {
+        "memory": {},
+        "variables": {
+          "final_url": {
+            "syntax": "{{final_url}}",
+            "value": "",
+            "type": "text",
+            "secret": false,
+            "source": "runtime"
+          }
+        },
+        "pointer": "(failed) The run reached Liberty, but the required Political philosophy link was not available in the main article text."
+      },
+      "credits_consumed": 27.88575,
+      "session_dir": "/home/kane/.testmuai/kaneai/sessions/30fbc772-af0b-451b-bc7b-8f2a1d1ef537",
+      "run_dir": "/home/kane/.testmuai/kaneai/sessions/30fbc772-af0b-451b-bc7b-8f2a1d1ef537/runs/0",
+      "result_code": 750,
+      "reason_code": "assertion_error.step_not_achievable",
+      "per_flow_metadata": [
+        {
+          "result_code": "750",
+          "reason_code": "assertion_error.step_not_achievable",
+          "error_message": "No main-article link to /wiki/Political_philosophy exists; only an unrelated category link was found.",
+          "summary": "The test expected the Liberty page to contain a specific main-article link, but that page content was not in the expected state. The only matching link found was outside the allowed article text.\nUpdate the navigation task to use a currently present main-article link, or refresh the expected Wikipedia page content before rerunning.",
+          "one_liner": "The run reached Liberty, but the required Political philosophy link was not available in the main article text.",
+          "credits_consumed": 27.88575
+        }
+      ],
+      "run_id": "run-0",
+      "verdict": {
+        "confirmed": false,
+        "status": "broken",
+        "family": "automation_bug",
+        "category": "state_transition_bug",
+        "category_proposal": "",
+        "severity": "minor",
+        "root_cause": "The test expected the Liberty page to contain a specific main-article link, but that page content was not in the expected state. The only matching link found was outside the allowed article text.",
+        "agent_fault_assessment": "The agent followed the required link sequence successfully through Liberty. It did not cause the failure: the next required target was absent from the Liberty article's main text, so there was no valid element for it to click.",
+        "bug_title": "Expected Political philosophy article link absent from Liberty main text",
+        "signals": [],
+        "confidence": 0.93,
+        "suggestion": "Update the navigation task to use a currently present main-article link, or refresh the expected Wikipedia page content before rerunning.",
+        "one_liner": "The run reached Liberty, but the required Political philosophy link was not available in the main article text.",
+        "relevant_steps": [
+          3,
+          4,
+          6,
+          7
+        ],
+        "culprit_step": "0-8",
+        "credits_consumed": 4.8958,
+        "known_bug_id": "",
+        "category_name": "",
+        "mode": "terminal"
+      },
+      "test_url": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BZAVHV6Y71C82CN5B0WMVS/dashboard/share/US_RFP6O2T9SOPS422JORJ8895F6IAQGZIAYMBX4RH9R9PBCRT9FV69JLV6EMOTNEXK?type=summary&agentView=true&fqdn=summary-page",
+      "coverage": {
+        "status": "skipped"
+      },
+      "v": 1,
+      "ts": "2026-11-26T13:09:48.644Z"
+    }
+  },
+  "finalTitle": null,
+  "landedOnTarget": false,
+  "replay": null,
+  "proven": false
+}
