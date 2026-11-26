@@ -1,0 +1,86 @@
+{
+  "name": "route-kevin-bacon-to-philosophy",
+  "testFile": ".testmuai/tests/route-kevin-bacon-to-philosophy_test.md",
+  "author": {
+    "objective": "Go to https://en.wikipedia.org/wiki/Kevin_Bacon. Without using search or typing URLs, follow these links in order: 1) in the main article text click the link \"Philadelphia\"; 2) in the main article text click the link \"Quaker\"; 3) in the main article text click the link \"Christian\"; 4) in the main article text click the link \"philosophy\". Finally verify the main page heading is \"Philosophy\".",
+    "exitCode": 1,
+    "verdict": "refuted",
+    "status": "failed",
+    "oneLiner": "The run followed a different chain of similarly named links and reached Quietism, where the required final link was unavailable.",
+    "summary": "The instructions required the link named “Christian,” but the run first clicked “Protestant Christian” and later went to Christian perfection. Those are different links, so the browsing path no longer matched the required sequence.\nReplay from Quaker and select only the exact main-text link named “Christian.” Require exact text matching instead of accepting longer or related link labels.",
+    "reason": "I checked the Quietism article; its main text has no link named “philosophy,” so step 4 cannot be performed.",
+    "resultCode": 750,
+    "finalState": {},
+    "durationS": 458.3,
+    "credits": 42.28368999999999,
+    "testUrl": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BWKFAA3R71AYZE2PEBRQPD/dashboard/share/US_FLSLUXI4MJNM70EV21XDAZUKMPBMYFCPIIZ1P2PTKX005RX3TYDP7IUGSKVFDK9I?type=summary&agentView=true&fqdn=summary-page",
+    "sessionDir": "~/.testmuai/kaneai/sessions/21ec5a06-4d48-4ff2-82a6-e4b9e53eca74",
+    "evidence": "6ba58bdc-623a-4766-8501-82685b061187.evidence",
+    "stderrTail": "Skill update available: not installed → 0.1.4 — run `kane-cli install skill`\nRunning on: Desktop · Chrome\nevidence: 1 status_disagrees advisory(ies) — self-explained by triaged failure record(s)\nevidence: view locally with `kane-cli evidence serve ~/.testmuai/kaneai/sessions/21ec5a06-4d48-4ff2-82a6-e4b9e53eca74/evidence/6ba58bdc-623a-4766-8501-82685b061187.evidence`",
+    "runEnd": {
+      "type": "run_end",
+      "status": "failed",
+      "summary": "The instructions required the link named “Christian,” but the run first clicked “Protestant Christian” and later went to Christian perfection. Those are different links, so the browsing path no longer matched the required sequence.\nReplay from Quaker and select only the exact main-text link named “Christian.” Require exact text matching instead of accepting longer or related link labels.",
+      "one_liner": "The run followed a different chain of similarly named links and reached Quietism, where the required final link was unavailable.",
+      "final_state": {},
+      "reason": "I checked the Quietism article; its main text has no link named “philosophy,” so step 4 cannot be performed.",
+      "duration": 458.3,
+      "bifurcated": false,
+      "total_runs": 1,
+      "context": {
+        "memory": {},
+        "variables": {},
+        "pointer": "(failed) The run followed a different chain of similarly named links and reached Quietism, where the required final link was unavailable."
+      },
+      "credits_consumed": 42.28368999999999,
+      "session_dir": "~/.testmuai/kaneai/sessions/21ec5a06-4d48-4ff2-82a6-e4b9e53eca74",
+      "run_dir": "~/.testmuai/kaneai/sessions/21ec5a06-4d48-4ff2-82a6-e4b9e53eca74/runs/0",
+      "result_code": 750,
+      "reason_code": "assertion_error.step_not_achievable",
+      "per_flow_metadata": [
+        {
+          "result_code": "750",
+          "reason_code": "assertion_error.step_not_achievable",
+          "error_message": "I checked the Quietism article; its main text has no link named “philosophy,” so step 4 cannot be performed.",
+          "summary": "The instructions required the link named “Christian,” but the run first clicked “Protestant Christian” and later went to Christian perfection. Those are different links, so the browsing path no longer matched the required sequence.\nReplay from Quaker and select only the exact main-text link named “Christian.” Require exact text matching instead of accepting longer or related link labels.",
+          "one_liner": "The run followed a different chain of similarly named links and reached Quietism, where the required final link was unavailable.",
+          "credits_consumed": 42.28368999999999
+        }
+      ],
+      "run_id": "run-0",
+      "verdict": {
+        "confirmed": false,
+        "status": "broken",
+        "family": "automation_bug",
+        "category": "agent_misstep",
+        "category_proposal": "",
+        "severity": "minor",
+        "root_cause": "The instructions required the link named “Christian,” but the run first clicked “Protestant Christian” and later went to Christian perfection. Those are different links, so the browsing path no longer matched the required sequence.",
+        "agent_fault_assessment": "The agent caused the outcome by choosing similarly named links rather than the exact link text required by the objective. The successful 200 page loads show the site was responding normally; there is no evidence of a broken Wikipedia link or page behavior.",
+        "bug_title": "Agent selected unintended Christian-related links",
+        "signals": [],
+        "confidence": 0.96,
+        "suggestion": "Replay from Quaker and select only the exact main-text link named “Christian.” Require exact text matching instead of accepting longer or related link labels.",
+        "one_liner": "The run followed a different chain of similarly named links and reached Quietism, where the required final link was unavailable.",
+        "relevant_steps": [
+          6,
+          9,
+          12
+        ],
+        "culprit_step": "0-13",
+        "credits_consumed": 5.05085,
+        "known_bug_id": "",
+        "category_name": "",
+        "mode": "terminal"
+      },
+      "test_url": "https://test-manager.lambdatest.com/projects/01M8BPWSAS3DVB68J1W742QZHJ/test-cases/01M8BWKFAA3R71AYZE2PEBRQPD/dashboard/share/US_FLSLUXI4MJNM70EV21XDAZUKMPBMYFCPIIZ1P2PTKX005RX3TYDP7IUGSKVFDK9I?type=summary&agentView=true&fqdn=summary-page",
+      "coverage": {
+        "status": "skipped"
+      },
+      "v": 1,
+      "ts": "2026-11-26T12:25:10.961Z"
+    }
+  },
+  "replay": null,
+  "proven": false
+}
